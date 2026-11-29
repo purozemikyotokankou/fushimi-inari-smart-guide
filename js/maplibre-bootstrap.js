@@ -1,4 +1,4 @@
-/* Fushimi Inari Smart Guide — MapLibre module bridge (V220 rounded roof-wall meshes + V219 density-responsive top-down camera)
+/* Fushimi Inari Smart Guide — MapLibre module bridge (V223 terrain-draped route alignment + V222 fixed 45-degree camera)
  * Prefer MapLibre GL JS 6 for rounded 3D building corners.
  * Keep a v5 fallback for WebGL1-only devices or CDN/module failures.
  * Load legacy global scripts sequentially so their dependency order is deterministic.
@@ -77,7 +77,7 @@
             const orderedScripts = [
                 "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
                 "js/language.js?v=204-popup-pane-gesture-fix",
-                "js/map-engine-maplibre.js?v=222-fixed-45-pitch",
+                "js/map-engine-maplibre.js?v=223-terrain-draped-routes",
                 "js/navigation-pdr.js?v=212-cluster-hidden",
                 "js/planner.js?v=216-dom-ready-map-boot",
                 "js/planner-weather.js?v=138",

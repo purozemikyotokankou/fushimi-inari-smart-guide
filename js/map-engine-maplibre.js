@@ -1882,6 +1882,69 @@
         leafletMap.options.fadeAnimation = false;
         ensureMarkerOverlay();
 
+        // V223: active walking routes are promoted from Leaflet's flat SVG pane
+        // to MapLibre's native GeoJSON line layers. A single CSS homography can
+        // align a flat overlay to the viewport, but it cannot follow the varying
+        // elevations of a mountain slope. MapLibre's line layers are draped onto
+        // the enabled terrain, so the route stays attached to the same DEM surface.
+        let terrainRouteSyncFrame = 0;
+        let terrainRouteSignature = "";
+        function findPlannerRoutePath() {
+            let found = null;
+            const visit = (layer) => {
+                if (!layer || found) return;
+                const isPolygon = !!(window.L.Polygon && layer instanceof window.L.Polygon);
+                if (!isPolygon && layer instanceof window.L.Polyline && layer.options?.pane === "plannerRoutePane") {
+                    let points = layer.getLatLngs?.() || [];
+                    // L.Polyline may return nested coordinates for multi-polylines.
+                    while (Array.isArray(points) && points.length && Array.isArray(points[0])) points = points[0];
+                    if (Array.isArray(points) && points.length >= 2 &&
+                        Number.isFinite(Number(points[0]?.lat)) && Number.isFinite(Number(points[0]?.lng))) {
+                        found = points.map((point) => [Number(point.lat), Number(point.lng)]);
+                    }
+                    return;
+                }
+                if (typeof layer.eachLayer === "function") layer.eachLayer(visit);
+            };
+            leafletMap.eachLayer(visit);
+            return found;
+        }
+
+        function scheduleTerrainRouteSync() {
+            if (terrainRouteSyncFrame) return;
+            terrainRouteSyncFrame = window.requestAnimationFrame(() => {
+                terrainRouteSyncFrame = 0;
+                if (!leafletMap || !mapLibreMap) return;
+                const engine = window.FushimiMapEngine;
+                if (!engine || typeof engine.setRouteCoordinates !== "function") return;
+                const pane = leafletMap.getPane("plannerRoutePane");
+                const path = findPlannerRoutePath();
+                if (!path || path.length < 2) {
+                    if (terrainRouteSignature) engine.clearRouteCoordinates?.();
+                    terrainRouteSignature = "";
+                    if (pane) {
+                        pane.style.removeProperty("visibility");
+                        pane.style.removeProperty("pointer-events");
+                    }
+                    return;
+                }
+                // Stable signature avoids resetting the native beam animation on
+                // unrelated marker/pane mutations.
+                const signature = path.map(([lat, lng]) => `${lat.toFixed(7)},${lng.toFixed(7)}`).join(";");
+                if (signature !== terrainRouteSignature) {
+                    const applied = engine.setRouteCoordinates(path, { color: "#FF9900", beamColor: "#FFFFFF" });
+                    if (!applied) return;
+                    terrainRouteSignature = signature;
+                }
+                // Keep Leaflet's copy in the map for getBounds()/navigation logic,
+                // but hide its flat SVG rendering after the terrain-draped copy is ready.
+                if (pane) {
+                    pane.style.setProperty("visibility", "hidden", "important");
+                    pane.style.setProperty("pointer-events", "none", "important");
+                }
+            });
+        }
+
         markerLayers.clear();
         markerProxyEntries.forEach((entry) => entry.element?.remove());
         markerProxyEntries.clear();
@@ -1901,6 +1964,7 @@
                 concealLeafletMarkerElement(event.layer._shadow);
                 scheduleOverlayProjection();
             }
+            scheduleTerrainRouteSync();
         });
         leafletMap.on("layerremove", (event) => {
             if (event.layer instanceof window.L.Marker) {
@@ -1908,6 +1972,7 @@
                 event.layer.off("move", scheduleOverlayProjection);
                 removeMarkerProxy(event.layer);
             }
+            scheduleTerrainRouteSync();
         });
 
         // setIcon() replaces a marker DOM node without firing layeradd. Watch only
@@ -1980,7 +2045,8 @@
 
         syncLeafletFromMapLibre();
         scheduleOverlayProjection();
-        window.setTimeout(function () { if (mapLibreMap) mapLibreMap.resize(); scheduleOverlayProjection(); }, 250);
+        scheduleTerrainRouteSync();
+        window.setTimeout(function () { if (mapLibreMap) mapLibreMap.resize(); scheduleOverlayProjection(); scheduleTerrainRouteSync(); }, 250);
         return true;
     }
 

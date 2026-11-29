@@ -1,9 +1,9 @@
-/* Fushimi Inari Smart Guide — offline support (v222 fixed 45-degree camera) */
+/* Fushimi Inari Smart Guide — offline support (v223 terrain-draped walking routes) */
 'use strict';
 
-const CACHE_NAME = 'fushimi-smart-guide-v222';
+const CACHE_NAME = 'fushimi-smart-guide-v223';
 const CACHE_PREFIX = 'fushimi-smart-guide-';
-const WORKER_VERSION = 222;
+const WORKER_VERSION = 223;
 const VIDEO_PATH = '/videos/fushimi.mp4';
 const CDN_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
