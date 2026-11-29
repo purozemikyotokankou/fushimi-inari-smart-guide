@@ -1,9 +1,9 @@
-/* Fushimi Inari Smart Guide — offline support (v221 kamaboko-style roof mesh) */
+/* Fushimi Inari Smart Guide — offline support (v222 fixed 45-degree camera) */
 'use strict';
 
-const CACHE_NAME = 'fushimi-smart-guide-v221';
+const CACHE_NAME = 'fushimi-smart-guide-v222';
 const CACHE_PREFIX = 'fushimi-smart-guide-';
-const WORKER_VERSION = 221;
+const WORKER_VERSION = 222;
 const VIDEO_PATH = '/videos/fushimi.mp4';
 const CDN_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
