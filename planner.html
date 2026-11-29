@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#f5f5f7">
     <title>伏見稲荷スマートガイド</title>
-    <!-- V215: area-aware 3D camera and rounded building extrusions where WebGL2 is available. -->
+    <!-- V218: softened 3D building shading + V217 density-responsive smooth pitch (54–86 degrees). -->
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
@@ -443,8 +443,8 @@
 </main>
 
 <!-- V6 is loaded as an ES module. The bootstrap preserves the legacy global-script order. -->
-<script type="module" src="js/maplibre-bootstrap.js?v=216-dom-ready-map-boot"></script>
-<script nomodule defer src="js/maplibre-bootstrap-legacy.js?v=216-dom-ready-map-boot"></script>
+<script type="module" src="js/maplibre-bootstrap.js?v=218-soft-building-shading"></script>
+<script nomodule defer src="js/maplibre-bootstrap-legacy.js?v=218-soft-building-shading"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         const links = document.querySelectorAll(".planner-site-header nav a");

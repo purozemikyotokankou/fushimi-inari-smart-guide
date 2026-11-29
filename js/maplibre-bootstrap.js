@@ -1,4 +1,4 @@
-/* Fushimi Inari Smart Guide — MapLibre module bridge (V215)
+/* Fushimi Inari Smart Guide — MapLibre module bridge (V218 softened buildings + density-responsive smooth camera)
  * Prefer MapLibre GL JS 6 for rounded 3D building corners.
  * Keep a v5 fallback for WebGL1-only devices or CDN/module failures.
  * Load legacy global scripts sequentially so their dependency order is deterministic.
@@ -77,7 +77,7 @@
             const orderedScripts = [
                 "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
                 "js/language.js?v=204-popup-pane-gesture-fix",
-                "js/map-engine-maplibre.js?v=215-auto-angle-rounded-buildings",
+                "js/map-engine-maplibre.js?v=218-soft-building-shading",
                 "js/navigation-pdr.js?v=212-cluster-hidden",
                 "js/planner.js?v=216-dom-ready-map-boot",
                 "js/planner-weather.js?v=138",

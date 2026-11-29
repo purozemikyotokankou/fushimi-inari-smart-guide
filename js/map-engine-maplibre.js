@@ -1,4 +1,4 @@
-/* Fushimi Inari Smart Guide — MapLibre 3D map bridge (v215 area-aware camera)
+/* Fushimi Inari Smart Guide — MapLibre 3D map bridge (v218 softened 3D buildings + v217 smooth pitch)
  * MapLibre owns the base-map camera; one shared pointer/wheel controller handles drag and pinch.
  * Existing Leaflet vector panes are projected onto the same camera plane with a
  * projective transform. Visible spot pins use one isolated proxy per marker; the
@@ -16,14 +16,14 @@
     const MAX_LEAFLET_ZOOM = 24;
     const MAX_MAPLIBRE_ZOOM = MAX_LEAFLET_ZOOM - LEAFLET_ZOOM_OFFSET;
     const DEFAULT_ZOOM = 17;
-    // 3Dカメラは場所に応じて自動調整する。
-    // MapLibreは0°が真上で、数字が大きいほど斜め方向から見る。
-    // 山道では視界を確保するため54°、入口・建物密集地では62〜64°にする。
+    // 3Dカメラは画面内の建物密度に合わせて連続的に自動調整する。
+    // MapLibreは0°が真上、数字が大きいほど地平線方向へ寝た視点になる。
+    // 建物が少ない場所は54°、非常に密集した場所は90°に近い86°まで上げる。
+    // 60°を超える角度はMapLibreでも実験的扱いなので、上限は86°に抑える。
     const DEFAULT_PITCH = 54;
     const MIN_AUTO_PITCH = 54;
-    const MAX_AUTO_PITCH = 64;
-    const AUTO_PITCH_DURATION_MS = 650;
-    const AUTO_PITCH_DEBOUNCE_MS = 240;
+    const MAX_AUTO_PITCH = 86;
+    const AUTO_PITCH_DEBOUNCE_MS = 360;
     // 駅・参道商店街・楼門側のスポットが集まる入口エリアの概略範囲。
     // data/spots.jsonの入口・駅・飲食店・買物スポット分布を基にした表示用判定領域。
     const ENTRANCE_ZONE = { south: 34.9657, north: 34.9701, west: 135.7687, east: 135.7758 };
@@ -738,9 +738,11 @@
                 minzoom: 15,
                 filter: ["all", ["has", "render_height"], ["!=", ["get", "hide_3d"], true]],
                 paint: {
+                    // V218: 屋根と壁の明暗差を抑えた、低コントラストの暖色グレー。
+                    // 建物の形状は変えず、縦グラデーションで控えめな立体感だけを残す。
                     "fill-extrusion-color": [
                         "interpolate", ["linear"], ["get", "render_height"],
-                        0, "#e6e3de", 12, "#d5d1ca", 45, "#c3beb6", 120, "#b2ada5"
+                        0, "#eae7e1", 12, "#e7e4de", 45, "#e4e1db", 120, "#e1ded8"
                     ],
                     "fill-extrusion-height": [
                         "interpolate", ["linear"], ["zoom"],
@@ -748,7 +750,7 @@
                         16, ["coalesce", ["get", "render_height"], 0]
                     ],
                     "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-                    "fill-extrusion-opacity": 0.86,
+                    "fill-extrusion-opacity": 0.90,
                     "fill-extrusion-vertical-gradient": true
                 }
             };
@@ -760,7 +762,9 @@
             mapLibreMap.addLayer(buildingLayer, firstLabel ? firstLabel.id : undefined);
             console.info("[Fushimi Map] 3D buildings added.", {
                 roundedCorners: window.FUSHIMI_MAPLIBRE_ROUNDED_CORNERS === true,
-                pitchRange: [MIN_AUTO_PITCH, MAX_AUTO_PITCH]
+                pitchRange: [MIN_AUTO_PITCH, MAX_AUTO_PITCH],
+                pitchBehavior: "smooth density-based auto pitch",
+                buildingAppearance: "soft low-contrast roof/wall shading"
             });
         } catch (error) {
             console.warn("[Fushimi Map Test] 3D buildings are unavailable in this style:", error);
@@ -791,7 +795,7 @@
             ];
             const features = mapLibreMap.queryRenderedFeatures(bounds, { layers: ["fushimi-3d-buildings"] }) || [];
             const buildingKeys = new Set();
-            let tallCount = 0;
+            const tallBuildingKeys = new Set();
             features.forEach((feature, index) => {
                 const props = feature?.properties || {};
                 const key = feature?.id != null ? `feature:${feature.id}` :
@@ -799,9 +803,9 @@
                     (props.id != null ? `id:${props.id}` : `rendered:${index}`));
                 buildingKeys.add(key);
                 const heightValue = Number(props.render_height);
-                if (Number.isFinite(heightValue) && heightValue >= 9) tallCount += 1;
+                if (Number.isFinite(heightValue) && heightValue >= 9) tallBuildingKeys.add(key);
             });
-            return { count: buildingKeys.size, tallCount };
+            return { count: buildingKeys.size, tallCount: tallBuildingKeys.size };
         } catch (error) {
             console.debug("[Fushimi Map] Building-density pitch check skipped:", error);
             return { count: 0, tallCount: 0 };
@@ -811,27 +815,27 @@
     function getAutomaticPitchTarget() {
         if (!mapLibreMap) return DEFAULT_PITCH;
         const zoom = mapLibreMap.getZoom();
-        // 広域表示や山道では、地形と参道を見渡せる標準角度を保つ。
+        // 広域表示では立体物の判定が不安定なので、標準角度で全体を見渡す。
         if (!Number.isFinite(zoom) || zoom < 14.5) return DEFAULT_PITCH;
 
         const center = mapLibreMap.getCenter();
         const entranceArea = isInEntranceZone(center);
         const buildingStats = zoom >= 15 ? getVisibleBuildingStats() : { count: 0, tallCount: 0 };
 
-        // 64°付近で建物の見える数が少し変わっても、62°↔64°を往復しないように閾値を分ける。
-        const alreadySteep = mapLibreMap.getPitch() >= 63;
-        const thresholdFor64 = alreadySteep ? 10 : 14;
-        const tallThresholdFor64 = alreadySteep ? 3 : 5;
-        const denseBuildings = buildingStats.count >= thresholdFor64 || buildingStats.tallCount >= tallThresholdFor64;
+        // 高い建物は少し重みを加える。重複描画された同じ建物は事前に除外済み。
+        const effectiveDensity = buildingStats.count + Math.min(buildingStats.tallCount, 10) * 0.75;
 
-        // 入口付近はスポット・建物が集中するため、まず62°。
-        // 画面中央に高い建物や多数の建物が見える場合は最大64°まで上げる。
-        if (entranceArea) return denseBuildings ? MAX_AUTO_PITCH : 62;
+        // 建物数に応じて54°から86°まで連続的に変化させる。
+        // smoothstepで中間域の変化をなめらかにし、密集地ほど90°に近づける。
+        const densityProgress = Math.max(0, Math.min(1, (effectiveDensity - 2) / 30));
+        const smoothProgress = densityProgress * densityProgress * (3 - 2 * densityProgress);
+        let targetPitch = MIN_AUTO_PITCH + (MAX_AUTO_PITCH - MIN_AUTO_PITCH) * smoothProgress;
 
-        // 入口エリア外でも、実際に3D建物が密集して見える場所だけ角度を上げる。
-        if (denseBuildings) return MAX_AUTO_PITCH;
-        if (buildingStats.count >= 7) return 62;
-        return DEFAULT_PITCH;
+        // 入口付近はスポットも集中するため、建物数が少なくても少しだけ角度を上げる。
+        // 建物が増えた分は上の連続カーブでさらに86°近くまで上がる。
+        if (entranceArea) targetPitch = Math.max(targetPitch, 61);
+
+        return Math.max(MIN_AUTO_PITCH, Math.min(MAX_AUTO_PITCH, targetPitch));
     }
 
     function scheduleAutomaticPitch(delay = AUTO_PITCH_DEBOUNCE_MS) {
@@ -840,25 +844,32 @@
         autoPitchTimer = window.setTimeout(() => {
             autoPitchTimer = 0;
             if (!mapLibreMap || !mapLibreMap.isStyleLoaded()) return;
-            // ピン・ルート投影とユーザーのパン操作が落ち着いてから角度を更新する。
+            // パン・ズーム・ピン投影が落ち着いてから角度を評価する。
             if (typeof mapLibreMap.isMoving === "function" && mapLibreMap.isMoving()) {
-                scheduleAutomaticPitch(220);
+                scheduleAutomaticPitch(260);
                 return;
             }
             const now = Date.now();
-            if (now - autoPitchLastEvaluationAt < 180) return;
+            if (now - autoPitchLastEvaluationAt < 220) return;
             autoPitchLastEvaluationAt = now;
             const targetPitch = Math.max(MIN_AUTO_PITCH, Math.min(MAX_AUTO_PITCH, getAutomaticPitchTarget()));
-            if (Math.abs(mapLibreMap.getPitch() - targetPitch) < 0.6) return;
+            const currentPitch = mapLibreMap.getPitch();
+            if (Math.abs(currentPitch - targetPitch) < 1.0) return;
 
+            // 角度差が大きいほど少し長く動かし、カメラが急に跳ねないようにする。
+            const duration = Math.min(2500, Math.max(1300, 1050 + Math.abs(targetPitch - currentPitch) * 42));
             programmaticCameraMove = true;
             mapLibreMap.easeTo({
                 pitch: targetPitch,
-                duration: AUTO_PITCH_DURATION_MS,
+                duration,
+                easing: function (t) {
+                    // Cubic ease-in-out: 始まりと終わりをゆっくりにする。
+                    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+                },
                 essential: true
             });
             mapLibreMap.once("moveend", function () { programmaticCameraMove = false; });
-            window.setTimeout(function () { programmaticCameraMove = false; }, AUTO_PITCH_DURATION_MS + 350);
+            window.setTimeout(function () { programmaticCameraMove = false; }, duration + 450);
         }, Math.max(0, Number(delay) || 0));
     }
 
@@ -1211,7 +1222,7 @@
 
     // MapLibreの地図操作を常時有効にする。
     // 地図の表示範囲を固定せず、パン・ズームはユーザーに任せる。
-    // 3D角度は場所に応じて54〜64度で自動調整し、北向きは維持する。
+    // 3D角度は画面内の建物密度に応じて54〜86度でなめらかに自動調整し、北向きは維持する。
     function enableFreeMapMovement() {
         if (!mapLibreMap) return;
         try { mapLibreMap.setMaxBounds(null); } catch (_) {}
@@ -1383,7 +1394,7 @@
             mapLibreMap.on("terrain", scheduleOverlayProjection);
             mapLibreMap.on("idle", function () {
                 scheduleOverlayProjection();
-                // 建物タイルがそろった後にも密集度を判定し、必要なら64°へ調整する。
+                // 建物タイルがそろった後にも密集度を判定し、必要なら密集度に応じて角度を連続的に調整する。
                 scheduleAutomaticPitch(120);
             });
 
@@ -1658,7 +1669,7 @@
         fitBounds,
         followLocation,
         setNavigationMode,
-        // 互換用API。数値指定なら54〜64°へ設定し、引数なしなら自動角度へ戻す。
+        // 互換用API。数値指定なら54〜86°へ設定し、引数なしなら自動角度へ戻す。
         setPitch
     };
 })();
