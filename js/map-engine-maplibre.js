@@ -1,4 +1,4 @@
-/* Fushimi Inari Smart Guide — MapLibre 3D map bridge (v218 softened 3D buildings + v217 smooth pitch)
+/* Fushimi Inari Smart Guide — MapLibre 3D map bridge (v220 rounded roof-wall geometry + v219 top-down pitch)
  * MapLibre owns the base-map camera; one shared pointer/wheel controller handles drag and pinch.
  * Existing Leaflet vector panes are projected onto the same camera plane with a
  * projective transform. Visible spot pins use one isolated proxy per marker; the
@@ -712,10 +712,424 @@
 
     }
 
+    // MapLibreの標準fill-extrusionは建物の平面輪郭の角を丸められる一方、
+    // 屋根と壁の接合部（上端）のベベル形状は作れない。
+    // そこでV220では、表示中の建物ポリゴンをThree.jsのExtrudeGeometryで再構築し、
+    // 屋根・壁の境界に実際の丸み（bevel）を持つ3Dメッシュを重ねる。
+    const SMOOTH_BUILDING_QUERY_LAYER_ID = "fushimi-3d-building-query";
+    const SMOOTH_BUILDING_CUSTOM_LAYER_ID = "fushimi-rounded-building-mesh";
+    const THREE_MODULE_URL = "https://unpkg.com/three@0.187.0/build/three.module.js";
+    const SMOOTH_BUILDING_MAX_FEATURES = 320;
+    const SMOOTH_BUILDING_CORNER_RADIUS_M = 0.62;
+    const SMOOTH_BUILDING_BEVEL_SIZE_M = 0.68;
+    const SMOOTH_BUILDING_BEVEL_THICKNESS_M = 0.55;
+    let smoothBuildingsThree = null;
+    let smoothBuildingsImportPromise = null;
+    let smoothBuildingsLayer = null;
+    let smoothBuildingsRefreshTimer = 0;
+    let smoothBuildingsLastRefresh = 0;
+
+    function disposeSmoothBuildingGroup(group) {
+        if (!group) return;
+        group.traverse((object) => {
+            if (object.geometry && typeof object.geometry.dispose === "function") object.geometry.dispose();
+        });
+        group.clear();
+    }
+
+    function roundedPathFromRing(path, points, radius) {
+        const n = points.length;
+        if (n < 3) return false;
+        const corners = points.map((point, index) => {
+            const previous = points[(index + n - 1) % n];
+            const next = points[(index + 1) % n];
+            const toPrevious = new smoothBuildingsThree.Vector2(previous.x - point.x, previous.y - point.y);
+            const toNext = new smoothBuildingsThree.Vector2(next.x - point.x, next.y - point.y);
+            const previousLength = toPrevious.length();
+            const nextLength = toNext.length();
+            if (previousLength < 0.05 || nextLength < 0.05) {
+                return { start: point.clone(), end: point.clone() };
+            }
+            const cut = Math.min(radius, previousLength * 0.24, nextLength * 0.24);
+            toPrevious.setLength(cut);
+            toNext.setLength(cut);
+            return {
+                start: point.clone().add(toPrevious),
+                end: point.clone().add(toNext)
+            };
+        });
+        path.moveTo(corners[0].end.x, corners[0].end.y);
+        for (let index = 1; index < n; index += 1) {
+            path.lineTo(corners[index].start.x, corners[index].start.y);
+            path.quadraticCurveTo(points[index].x, points[index].y, corners[index].end.x, corners[index].end.y);
+        }
+        path.lineTo(corners[0].start.x, corners[0].start.y);
+        path.quadraticCurveTo(points[0].x, points[0].y, corners[0].end.x, corners[0].end.y);
+        path.closePath();
+        return true;
+    }
+
+    function makeSmoothBuildingShape(polygon, centerLng, centerLat) {
+        const THREE = smoothBuildingsThree;
+        if (!THREE || !Array.isArray(polygon) || !Array.isArray(polygon[0])) return null;
+        const latitudeScale = Math.cos(centerLat * Math.PI / 180);
+        const toPoints = (ring) => {
+            if (!Array.isArray(ring)) return [];
+            const coords = ring.filter((coordinate) => Array.isArray(coordinate) &&
+                Number.isFinite(Number(coordinate[0])) && Number.isFinite(Number(coordinate[1])));
+            if (coords.length > 2 && Math.abs(Number(coords[0][0]) - Number(coords[coords.length - 1][0])) < 1e-9 &&
+                Math.abs(Number(coords[0][1]) - Number(coords[coords.length - 1][1])) < 1e-9) coords.pop();
+            return coords.map((coordinate) => new THREE.Vector2(
+                (Number(coordinate[0]) - centerLng) * 111319.49079327358 * latitudeScale,
+                -(Number(coordinate[1]) - centerLat) * 111132.954
+            ));
+        };
+        const outer = toPoints(polygon[0]);
+        if (outer.length < 3) return null;
+        const shape = new THREE.Shape();
+        if (!roundedPathFromRing(shape, outer, SMOOTH_BUILDING_CORNER_RADIUS_M)) return null;
+        for (let ringIndex = 1; ringIndex < polygon.length; ringIndex += 1) {
+            const holePoints = toPoints(polygon[ringIndex]);
+            if (holePoints.length < 3) continue;
+            const hole = new THREE.Path();
+            if (roundedPathFromRing(hole, holePoints, SMOOTH_BUILDING_CORNER_RADIUS_M * 0.6)) shape.holes.push(hole);
+        }
+        return shape;
+    }
+
+    function createSmoothBuildingMesh(feature, materialByHeight) {
+        const THREE = smoothBuildingsThree;
+        const geometry = feature && feature.geometry;
+        const properties = feature && feature.properties ? feature.properties : {};
+        if (!THREE || !geometry || !geometry.coordinates) return [];
+        const zoomHeightScale = Math.max(0, Math.min(1, mapLibreMap.getZoom() - 15));
+        const sourceHeight = Number(properties.render_height);
+        const sourceMinHeight = Math.max(0, Number(properties.render_min_height) || 0);
+        const height = Number.isFinite(sourceHeight) ? sourceHeight * zoomHeightScale : NaN;
+        // V219の標準fill-extrusionと同じく、地面からの基準高さはズームで縮めない。
+        const minHeight = sourceMinHeight;
+        if (!Number.isFinite(height) || height - minHeight < 0.18) return [];
+        const polygons = geometry.type === "Polygon" ? [geometry.coordinates] :
+            (geometry.type === "MultiPolygon" ? geometry.coordinates : []);
+        const output = [];
+        polygons.forEach((polygon) => {
+            const outerRing = polygon && polygon[0];
+            if (!Array.isArray(outerRing) || outerRing.length < 4) return;
+            const usable = outerRing.filter((point) => Array.isArray(point) && Number.isFinite(Number(point[0])) && Number.isFinite(Number(point[1])));
+            if (usable.length > 3 && Math.abs(Number(usable[0][0]) - Number(usable[usable.length - 1][0])) < 1e-9 &&
+                Math.abs(Number(usable[0][1]) - Number(usable[usable.length - 1][1])) < 1e-9) usable.pop();
+            if (usable.length < 3) return;
+            let centerLng = 0;
+            let centerLat = 0;
+            usable.forEach((point) => { centerLng += Number(point[0]); centerLat += Number(point[1]); });
+            centerLng /= usable.length;
+            centerLat /= usable.length;
+            const shape = makeSmoothBuildingShape(polygon, centerLng, centerLat);
+            if (!shape) return;
+
+            const totalHeight = height - minHeight;
+            const xs = usable.map((point) => Number(point[0]));
+            const ys = usable.map((point) => Number(point[1]));
+            const footprintWidthM = (Math.max(...xs) - Math.min(...xs)) * 111319.49079327358 * Math.cos(centerLat * Math.PI / 180);
+            const footprintDepthM = (Math.max(...ys) - Math.min(...ys)) * 111132.954;
+            const narrowSideM = Math.max(0.35, Math.min(footprintWidthM, footprintDepthM));
+            // 建物の幅に合わせてベベルを制限し、細い建物でも屋根が崩れないようにする。
+            const bevelSize = Math.min(SMOOTH_BUILDING_BEVEL_SIZE_M, narrowSideM * 0.16);
+            const bevelEnabled = totalHeight >= 0.7 && bevelSize >= 0.08;
+            const bevelThickness = bevelEnabled
+                ? Math.min(SMOOTH_BUILDING_BEVEL_THICKNESS_M, totalHeight * 0.22, bevelSize * 0.9)
+                : 0;
+            const depth = Math.max(0.04, totalHeight - bevelThickness * 2);
+            let extruded;
+            try {
+                extruded = new THREE.ExtrudeGeometry(shape, {
+                    depth,
+                    steps: 1,
+                    bevelEnabled,
+                    bevelSegments: bevelEnabled ? 7 : 0,
+                    bevelSize: bevelEnabled ? bevelSize : 0,
+                    bevelThickness,
+                    curveSegments: 5
+                });
+                extruded.computeVertexNormals();
+            } catch (_) {
+                return;
+            }
+
+            let terrainHeight = 0;
+            try {
+                terrainHeight = Number(mapLibreMap.queryTerrainElevation({ lng: centerLng, lat: centerLat })) || 0;
+            } catch (_) { terrainHeight = 0; }
+            const baseCoordinate = window.maplibregl.MercatorCoordinate.fromLngLat(
+                { lng: centerLng, lat: centerLat }, terrainHeight + minHeight + bevelThickness
+            );
+            const scale = baseCoordinate.meterInMercatorCoordinateUnits();
+            const mesh = new THREE.Mesh(extruded, materialByHeight(height));
+            mesh.position.set(baseCoordinate.x, baseCoordinate.y, baseCoordinate.z);
+            mesh.scale.set(scale, scale, scale);
+            mesh.frustumCulled = true;
+            output.push(mesh);
+        });
+        return output;
+    }
+
+    function addSmoothBuildingMeshLayer(firstLabel) {
+        if (!mapLibreMap || !smoothBuildingsThree || mapLibreMap.getLayer(SMOOTH_BUILDING_CUSTOM_LAYER_ID)) return;
+        if (smoothBuildingsLayer && !mapLibreMap.getLayer(SMOOTH_BUILDING_CUSTOM_LAYER_ID)) smoothBuildingsLayer = null;
+        const THREE = smoothBuildingsThree;
+        const layer = {
+            id: SMOOTH_BUILDING_CUSTOM_LAYER_ID,
+            type: "custom",
+            renderingMode: "3d",
+            onAdd(map, gl) {
+                this.map = map;
+                this.scene = new THREE.Scene();
+                this.camera = new THREE.Camera();
+                this.materials = [
+                    new THREE.MeshStandardMaterial({ color: "#eae7e1", roughness: 0.96, metalness: 0, side: THREE.DoubleSide }),
+                    new THREE.MeshStandardMaterial({ color: "#e6e2dc", roughness: 0.96, metalness: 0, side: THREE.DoubleSide }),
+                    new THREE.MeshStandardMaterial({ color: "#e1ddd6", roughness: 0.96, metalness: 0, side: THREE.DoubleSide })
+                ];
+                this.group = new THREE.Group();
+                this.scene.add(this.group);
+                this.scene.add(new THREE.AmbientLight(0xffffff, 1.05));
+                const keyLight = new THREE.DirectionalLight(0xfff7e9, 0.48);
+                keyLight.position.set(-0.8, -0.55, 1.6);
+                this.scene.add(keyLight);
+                try {
+                    this.renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
+                    this.renderer.autoClear = false;
+                    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+                    this.renderer.toneMapping = THREE.NoToneMapping;
+                    this.ready = true;
+                } catch (error) {
+                    this.ready = false;
+                    console.warn("[Fushimi Map] Shared WebGL renderer could not start; native extrusions remain visible.", error);
+                }
+            },
+            render(_gl, renderInput) {
+                if (!this.ready || !this.renderer || !this.camera) return;
+                // MapLibre GL JS 6 supplies a CustomRenderMethodInput object.
+                // Keep the matrix fallback for earlier compatible custom-layer signatures.
+                const matrix = renderInput?.defaultProjectionData?.mainMatrix ||
+                    renderInput?.modelViewProjectionMatrix || renderInput;
+                if (!matrix || matrix.length !== 16) return;
+                try {
+                    this.camera.projectionMatrix.fromArray(matrix);
+                    this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
+                    this.renderer.resetState();
+                    this.renderer.render(this.scene, this.camera);
+                } catch (error) {
+                    if (!this.renderErrorLogged) {
+                        this.renderErrorLogged = true;
+                        console.warn("[Fushimi Map] Rounded building mesh render skipped; native extrusions restored.", error);
+                    }
+                    this.ready = false;
+                    try {
+                        if (this.group) {
+                            this.scene.remove(this.group);
+                            disposeSmoothBuildingGroup(this.group);
+                            this.group = new THREE.Group();
+                            this.scene.add(this.group);
+                        }
+                        if (this.map && this.map.getLayer("fushimi-3d-buildings")) {
+                            this.map.setLayoutProperty("fushimi-3d-buildings", "visibility", "visible");
+                        }
+                    } catch (_) {}
+                }
+            },
+            onRemove() {
+                disposeSmoothBuildingGroup(this.group);
+                this.materials?.forEach((material) => material.dispose());
+                this.renderer?.dispose();
+                this.renderer = null;
+                this.ready = false;
+                if (smoothBuildingsLayer === this) smoothBuildingsLayer = null;
+            }
+        };
+        try {
+            mapLibreMap.addLayer(layer, firstLabel ? firstLabel.id : undefined);
+            smoothBuildingsLayer = layer;
+            console.info("[Fushimi Map] Rounded roof-wall 3D mesh layer added.");
+        } catch (error) {
+            console.warn("[Fushimi Map] Rounded roof-wall mesh layer could not be added; native extrusions remain visible.", error);
+        }
+    }
+
+    function scheduleSmoothBuildingRefresh(delay = 260) {
+        if (!smoothBuildingsLayer || !mapLibreMap) return;
+        if (smoothBuildingsRefreshTimer) window.clearTimeout(smoothBuildingsRefreshTimer);
+        smoothBuildingsRefreshTimer = window.setTimeout(() => {
+            smoothBuildingsRefreshTimer = 0;
+            refreshSmoothBuildingMeshes();
+        }, Math.max(0, Number(delay) || 0));
+    }
+
+    function getSmoothBuildingFeatureKey(feature, index) {
+        const properties = feature?.properties || {};
+        const geometry = feature?.geometry;
+        const baseId = feature?.id != null ? `id:${feature.id}` :
+            (properties.osm_id != null ? `osm:${properties.osm_id}` :
+            (properties.id != null ? `prop:${properties.id}` : "anonymous"));
+        const coordinatePairs = [];
+        const visit = (value) => {
+            if (!Array.isArray(value)) return;
+            if (value.length >= 2 && Number.isFinite(Number(value[0])) && Number.isFinite(Number(value[1]))) {
+                coordinatePairs.push([Number(value[0]), Number(value[1])]);
+                return;
+            }
+            value.forEach(visit);
+        };
+        visit(geometry?.coordinates);
+        if (!coordinatePairs.length) return `${baseId}|empty:${index}`;
+        let minLng = Infinity, minLat = Infinity, maxLng = -Infinity, maxLat = -Infinity;
+        coordinatePairs.forEach(([lng, lat]) => {
+            minLng = Math.min(minLng, lng); minLat = Math.min(minLat, lat);
+            maxLng = Math.max(maxLng, lng); maxLat = Math.max(maxLat, lat);
+        });
+        const quantize = (value) => Math.round(value * 100000);
+        const sampleIndices = [0, Math.floor((coordinatePairs.length - 1) * 0.25),
+            Math.floor((coordinatePairs.length - 1) * 0.5), Math.floor((coordinatePairs.length - 1) * 0.75),
+            coordinatePairs.length - 1];
+        const sample = [...new Set(sampleIndices)].map((index) => {
+            const [lng, lat] = coordinatePairs[index];
+            return `${quantize(lng)},${quantize(lat)}`;
+        }).join(';');
+        // Vector tiles may split one OSM building into several visible geometry fragments.
+        // Include each fragment's bounds and sampled path so one ID does not discard siblings.
+        return `${baseId}|${geometry?.type || 'geometry'}|${coordinatePairs.length}|${quantize(minLng)},${quantize(minLat)},${quantize(maxLng)},${quantize(maxLat)}|${sample}`;
+    }
+
+    function refreshSmoothBuildingMeshes() {
+        if (!mapLibreMap || !smoothBuildingsLayer || !smoothBuildingsLayer.ready || !mapLibreMap.isStyleLoaded() ||
+            !mapLibreMap.getLayer(SMOOTH_BUILDING_QUERY_LAYER_ID)) return;
+        const now = Date.now();
+        if (now - smoothBuildingsLastRefresh < 180) return;
+        smoothBuildingsLastRefresh = now;
+        try {
+            const canvas = mapLibreMap.getCanvas();
+            const width = canvas.clientWidth || canvas.width || 0;
+            const height = canvas.clientHeight || canvas.height || 0;
+            if (width < 80 || height < 80) return;
+            const features = mapLibreMap.queryRenderedFeatures(
+                [[0, 0], [width, height]],
+                { layers: [SMOOTH_BUILDING_QUERY_LAYER_ID] }
+            ) || [];
+            const deduped = new Map();
+            features.forEach((feature, index) => {
+                const key = getSmoothBuildingFeatureKey(feature, index);
+                if (!deduped.has(key)) deduped.set(key, feature);
+            });
+            const uniqueFeatures = Array.from(deduped.values());
+            const featureSignature = `${mapLibreMap.getZoom().toFixed(3)}|${Array.from(deduped.keys()).sort().join("|")}`;
+            // triggerRepaint()後にもidleは発火するため、同じ建物・ズームなら再メッシュ化しない。
+            // これでアイドルイベントをきっかけにした無限再生成とCPU負荷を防ぐ。
+            if (smoothBuildingsLayer.lastFeatureSignature === featureSignature) return;
+            smoothBuildingsLayer.lastFeatureSignature = featureSignature;
+            const THREE = smoothBuildingsThree;
+            const showNativeBuildings = () => {
+                if (mapLibreMap.getLayer("fushimi-3d-buildings")) {
+                    mapLibreMap.setLayoutProperty("fushimi-3d-buildings", "visibility", "visible");
+                }
+            };
+            // 表示範囲の建物を一部だけ差し替えると、残りが欠落するため、上限超過時は標準表示に戻す。
+            if (uniqueFeatures.length > SMOOTH_BUILDING_MAX_FEATURES) {
+                if (smoothBuildingsLayer.group) {
+                    smoothBuildingsLayer.scene.remove(smoothBuildingsLayer.group);
+                    disposeSmoothBuildingGroup(smoothBuildingsLayer.group);
+                }
+                smoothBuildingsLayer.group = new THREE.Group();
+                smoothBuildingsLayer.scene.add(smoothBuildingsLayer.group);
+                showNativeBuildings();
+                mapLibreMap.triggerRepaint();
+                if (smoothBuildingsLayer.lastFallbackReason !== "feature-limit") {
+                    console.info("[Fushimi Map] Too many visible buildings for the rounded mesh pass; native extrusions retained.", { count: uniqueFeatures.length });
+                    smoothBuildingsLayer.lastFallbackReason = "feature-limit";
+                }
+                return;
+            }
+            const materialByHeight = (height) => height >= 30 ? smoothBuildingsLayer.materials[2] :
+                (height >= 12 ? smoothBuildingsLayer.materials[1] : smoothBuildingsLayer.materials[0]);
+            const nextGroup = new THREE.Group();
+            let successfullyBuiltFeatures = 0;
+            uniqueFeatures.forEach((feature) => {
+                const meshes = createSmoothBuildingMesh(feature, materialByHeight);
+                if (meshes.length) successfullyBuiltFeatures += 1;
+                meshes.forEach((mesh) => nextGroup.add(mesh));
+            });
+            const coverage = uniqueFeatures.length ? successfullyBuiltFeatures / uniqueFeatures.length : 0;
+            if (!nextGroup.children.length || coverage < 0.9) {
+                disposeSmoothBuildingGroup(nextGroup);
+                if (smoothBuildingsLayer.group) {
+                    smoothBuildingsLayer.scene.remove(smoothBuildingsLayer.group);
+                    disposeSmoothBuildingGroup(smoothBuildingsLayer.group);
+                }
+                smoothBuildingsLayer.group = new THREE.Group();
+                smoothBuildingsLayer.scene.add(smoothBuildingsLayer.group);
+                showNativeBuildings();
+                if (smoothBuildingsLayer.lastFallbackReason !== "geometry-coverage") {
+                    console.info("[Fushimi Map] Rounded building coverage is incomplete; native extrusions retained.", {
+                        visibleFeatures: uniqueFeatures.length,
+                        generatedFeatures: successfullyBuiltFeatures
+                    });
+                    smoothBuildingsLayer.lastFallbackReason = "geometry-coverage";
+                }
+                mapLibreMap.triggerRepaint();
+                return;
+            }
+            smoothBuildingsLayer.lastFallbackReason = "";
+            if (smoothBuildingsLayer.group) {
+                smoothBuildingsLayer.scene.remove(smoothBuildingsLayer.group);
+                disposeSmoothBuildingGroup(smoothBuildingsLayer.group);
+            }
+            smoothBuildingsLayer.group = nextGroup;
+            smoothBuildingsLayer.scene.add(nextGroup);
+            // メッシュが用意できたあとで標準角柱を隠すため、失敗時も建物が消えない。
+            if (mapLibreMap.getLayer("fushimi-3d-buildings")) {
+                mapLibreMap.setLayoutProperty("fushimi-3d-buildings", "visibility", "none");
+            }
+            mapLibreMap.triggerRepaint();
+            console.info("[Fushimi Map] Rounded building meshes updated.", { count: nextGroup.children.length });
+        } catch (error) {
+            smoothBuildingsLayer.lastFeatureSignature = "";
+            console.warn("[Fushimi Map] Rounded building mesh refresh failed; native buildings remain available.", error);
+            if (mapLibreMap.getLayer("fushimi-3d-buildings")) {
+                mapLibreMap.setLayoutProperty("fushimi-3d-buildings", "visibility", "visible");
+            }
+        }
+    }
+
+    function loadSmoothBuildingRenderer(firstLabel) {
+        if (!mapLibreMap || !window.FUSHIMI_MAPLIBRE_ROUNDED_CORNERS || smoothBuildingsImportPromise) return;
+        if (smoothBuildingsThree) {
+            addSmoothBuildingMeshLayer(firstLabel);
+            scheduleSmoothBuildingRefresh(420);
+            return;
+        }
+        if (smoothBuildingsImportPromise) return;
+        smoothBuildingsImportPromise = import(THREE_MODULE_URL).then((module) => {
+            smoothBuildingsThree = module;
+            smoothBuildingsImportPromise = null;
+            if (!mapLibreMap || !mapLibreMap.isStyleLoaded()) return;
+            const currentLabel = (mapLibreMap.getStyle().layers || []).find((layer) =>
+                layer.type === "symbol" && layer.layout && layer.layout["text-field"]
+            ) || firstLabel;
+            addSmoothBuildingMeshLayer(currentLabel);
+            scheduleSmoothBuildingRefresh(420);
+        }).catch((error) => {
+            smoothBuildingsImportPromise = null;
+            console.warn("[Fushimi Map] Three.js bevel renderer is unavailable; using native 3D buildings.", error);
+        });
+    }
+
     function add3DBuildings() {
         if (!mapLibreMap || !mapLibreMap.isStyleLoaded() || isAdding3DBuildings) return;
         applyMapReadabilityStyle();
-        if (mapLibreMap.getLayer("fushimi-3d-buildings")) return;
+        if (mapLibreMap.getLayer("fushimi-3d-buildings")) {
+            const label = (mapLibreMap.getStyle().layers || []).find((layer) => layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
+            loadSmoothBuildingRenderer(label);
+            return;
+        }
         const sourceId = getVectorSourceId();
         if (!sourceId) {
             console.warn("[Fushimi Map Test] The Positron style did not expose a vector source for 3D buildings.");
@@ -726,6 +1140,15 @@
         try {
             const styleLayers = mapLibreMap.getStyle().layers || [];
             const firstLabel = styleLayers.find((layer) => layer.type === "symbol" && layer.layout && layer.layout["text-field"]);
+            const queryLayer = {
+                id: SMOOTH_BUILDING_QUERY_LAYER_ID,
+                type: "fill",
+                source: sourceId,
+                "source-layer": "building",
+                minzoom: 15,
+                filter: ["all", ["has", "render_height"], ["!=", ["get", "hide_3d"], true]],
+                paint: { "fill-color": "#ffffff", "fill-opacity": 0.006 }
+            };
             const buildingLayer = {
                 id: "fushimi-3d-buildings",
                 type: "fill-extrusion",
@@ -734,33 +1157,30 @@
                 minzoom: 15,
                 filter: ["all", ["has", "render_height"], ["!=", ["get", "hide_3d"], true]],
                 paint: {
-                    // V218: 屋根と壁の明暗差を抑えた、低コントラストの暖色グレー。
-                    // 建物の形状は変えず、縦グラデーションで控えめな立体感だけを残す。
                     "fill-extrusion-color": [
                         "interpolate", ["linear"], ["get", "render_height"],
                         0, "#eae7e1", 12, "#e7e4de", 45, "#e4e1db", 120, "#e1ded8"
                     ],
-                    "fill-extrusion-height": [
-                        "interpolate", ["linear"], ["zoom"],
-                        15, 0,
-                        16, ["coalesce", ["get", "render_height"], 0]
-                    ],
+                    "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 15, 0, 16, ["coalesce", ["get", "render_height"], 0]],
                     "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
                     "fill-extrusion-opacity": 0.90,
                     "fill-extrusion-vertical-gradient": true
-                }
+                },
+                layout: window.FUSHIMI_MAPLIBRE_ROUNDED_CORNERS === true
+                    ? { "fill-extrusion-rounded-corner-distance": 1.8 }
+                    : undefined
             };
-            // MapLibre GL JS >= 6.2.0 can round the visible corners of extruded buildings.
-            // This softens the 3D silhouette; it does not rewrite the source building footprint.
-            if (window.FUSHIMI_MAPLIBRE_ROUNDED_CORNERS === true) {
-                buildingLayer.layout = { "fill-extrusion-rounded-corner-distance": 1.8 };
+            // Query用の薄い平面レイヤーはThree.js対応端末だけに追加する。
+            // v5フォールバック端末では余分な描画を増やさず、標準3D建物を使う。
+            if (window.FUSHIMI_MAPLIBRE_ROUNDED_CORNERS === true && !mapLibreMap.getLayer(SMOOTH_BUILDING_QUERY_LAYER_ID)) {
+                mapLibreMap.addLayer(queryLayer, firstLabel ? firstLabel.id : undefined);
             }
             mapLibreMap.addLayer(buildingLayer, firstLabel ? firstLabel.id : undefined);
+            loadSmoothBuildingRenderer(firstLabel);
             console.info("[Fushimi Map] 3D buildings added.", {
-                roundedCorners: window.FUSHIMI_MAPLIBRE_ROUNDED_CORNERS === true,
-                pitchRange: [MIN_AUTO_PITCH, MAX_AUTO_PITCH],
-                pitchBehavior: "smooth density-based auto pitch",
-                buildingAppearance: "soft low-contrast roof/wall shading"
+                roundedFootprintCorners: window.FUSHIMI_MAPLIBRE_ROUNDED_CORNERS === true,
+                roofWallBevel: "custom 3D mesh (Three.js) when WebGL2 is available",
+                pitchRange: [MIN_AUTO_PITCH, MAX_AUTO_PITCH]
             });
         } catch (error) {
             console.warn("[Fushimi Map Test] 3D buildings are unavailable in this style:", error);
@@ -783,7 +1203,10 @@
                 [Math.round(width * 0.28), Math.round(height * 0.24)],
                 [Math.round(width * 0.72), Math.round(height * 0.76)]
             ];
-            const features = mapLibreMap.queryRenderedFeatures(bounds, { layers: ["fushimi-3d-buildings"] }) || [];
+            const densityLayerId = mapLibreMap.getLayer(SMOOTH_BUILDING_QUERY_LAYER_ID)
+                ? SMOOTH_BUILDING_QUERY_LAYER_ID
+                : "fushimi-3d-buildings";
+            const features = mapLibreMap.queryRenderedFeatures(bounds, { layers: [densityLayerId] }) || [];
             const buildingKeys = new Set();
             const tallBuildingKeys = new Set();
             features.forEach((feature, index) => {
@@ -1285,6 +1708,7 @@
             mapLibreMap = new window.maplibregl.Map({
                 container,
                 style: STYLE_URL,
+                canvasContextAttributes: { antialias: true },
                 center: DEFAULT_CENTER,
                 zoom: DEFAULT_ZOOM - LEAFLET_ZOOM_OFFSET,
                 minZoom: -1,
@@ -1367,6 +1791,7 @@
             mapLibreMap.on("moveend", function () {
                 mapRoot?.classList.remove("is-camera-moving");
                 scheduleAutomaticPitch();
+                scheduleSmoothBuildingRefresh(320);
             });
             mapLibreMap.on("dragstart", notifyUserMapGesture);
             mapLibreMap.on("rotatestart", notifyUserMapGesture);
@@ -1380,6 +1805,8 @@
                 scheduleOverlayProjection();
                 // 建物タイルがそろった後にも密集度を判定し、必要なら密集度に応じて角度を連続的に調整する。
                 scheduleAutomaticPitch(120);
+                // Three.js側の建物ベベルも、タイルがそろったタイミングで更新する。
+                scheduleSmoothBuildingRefresh(180);
             });
 
             return mapLibreMap;

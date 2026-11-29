@@ -1,14 +1,15 @@
-/* Fushimi Inari Smart Guide — offline support (v219 density-responsive top-down camera) */
+/* Fushimi Inari Smart Guide — offline support (v220 rounded roof-wall building mesh) */
 'use strict';
 
-const CACHE_NAME = 'fushimi-smart-guide-v219';
+const CACHE_NAME = 'fushimi-smart-guide-v220';
 const CACHE_PREFIX = 'fushimi-smart-guide-';
-const WORKER_VERSION = 219;
+const WORKER_VERSION = 220;
 const VIDEO_PATH = '/videos/fushimi.mp4';
 const CDN_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.mjs',
+  'https://unpkg.com/three@0.187.0/build/three.module.js',
   'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl-worker.mjs',
   'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl-shared.mjs',
   'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.css',
@@ -111,7 +112,7 @@ async function cacheOne(path, { refresh = false, imageLimit = 0 } = {}) {
     const request = new Request(url, {
       method: 'GET',
       cache: refresh ? 'reload' : 'default',
-      ...(external ? { mode: /\.mjs(?:$|\?)/i.test(url) ? 'cors' : 'no-cors' } : {})
+      ...(external ? { mode: /\.(?:mjs|js)(?:$|\?)/i.test(url) ? 'cors' : 'no-cors' } : {})
     });
     const response = await fetch(request);
     if (!response || (!response.ok && response.type !== 'opaque')) return !!cached;
