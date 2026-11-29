@@ -1,4 +1,4 @@
-/* Fushimi Inari Smart Guide — MapLibre 3D map bridge (v220 rounded roof-wall geometry + v219 top-down pitch)
+/* Fushimi Inari Smart Guide — MapLibre 3D map bridge (v221 kamaboko roof + v219 top-down pitch)
  * MapLibre owns the base-map camera; one shared pointer/wheel controller handles drag and pinch.
  * Existing Leaflet vector panes are projected onto the same camera plane with a
  * projective transform. Visible spot pins use one isolated proxy per marker; the
@@ -719,10 +719,8 @@
     const SMOOTH_BUILDING_QUERY_LAYER_ID = "fushimi-3d-building-query";
     const SMOOTH_BUILDING_CUSTOM_LAYER_ID = "fushimi-rounded-building-mesh";
     const THREE_MODULE_URL = "https://unpkg.com/three@0.187.0/build/three.module.js";
-    const SMOOTH_BUILDING_MAX_FEATURES = 320;
+    const SMOOTH_BUILDING_MAX_FEATURES = 900;
     const SMOOTH_BUILDING_CORNER_RADIUS_M = 0.62;
-    const SMOOTH_BUILDING_BEVEL_SIZE_M = 0.68;
-    const SMOOTH_BUILDING_BEVEL_THICKNESS_M = 0.55;
     let smoothBuildingsThree = null;
     let smoothBuildingsImportPromise = null;
     let smoothBuildingsLayer = null;
@@ -797,6 +795,137 @@
         return shape;
     }
 
+    function getBuildingPrincipalAxes(points) {
+        let centerX = 0;
+        let centerY = 0;
+        points.forEach((point) => { centerX += point.x; centerY += point.y; });
+        centerX /= points.length;
+        centerY /= points.length;
+        let xx = 0;
+        let yy = 0;
+        let xy = 0;
+        points.forEach((point) => {
+            const dx = point.x - centerX;
+            const dy = point.y - centerY;
+            xx += dx * dx;
+            yy += dy * dy;
+            xy += dx * dy;
+        });
+        const angle = 0.5 * Math.atan2(2 * xy, xx - yy);
+        let axisU = new smoothBuildingsThree.Vector2(Math.cos(angle), Math.sin(angle));
+        let axisV = new smoothBuildingsThree.Vector2(-axisU.y, axisU.x);
+        const varianceU = xx * axisU.x * axisU.x + 2 * xy * axisU.x * axisU.y + yy * axisU.y * axisU.y;
+        const varianceV = xx * axisV.x * axisV.x + 2 * xy * axisV.x * axisV.y + yy * axisV.y * axisV.y;
+        if (varianceV > varianceU) {
+            axisU = axisV;
+            // axisV is rebuilt as the perpendicular that preserves a right-handed frame.
+            axisV = new smoothBuildingsThree.Vector2(-axisU.y, axisU.x);
+        }
+        const projectedU = points.map((point) => (point.x - centerX) * axisU.x + (point.y - centerY) * axisU.y);
+        const projectedV = points.map((point) => (point.x - centerX) * axisV.x + (point.y - centerY) * axisV.y);
+        return {
+            centerX,
+            centerY,
+            axisU,
+            axisV,
+            halfLength: (Math.max(...projectedU) - Math.min(...projectedU)) / 2,
+            halfWidth: (Math.max(...projectedV) - Math.min(...projectedV)) / 2
+        };
+    }
+
+    // 半円筒（かまぼこ）状の屋根を作る。
+    // 短辺方向は半円に近い断面で持ち上げ、長辺方向は少しだけ絞って端部を丸める。
+    function createKamabokoRoofGeometry(shape, roofRise, baseZ = 0) {
+        const THREE = smoothBuildingsThree;
+        const contour = shape.getPoints(12);
+        if (!THREE || contour.length < 4 || !Number.isFinite(roofRise) || roofRise <= 0) return null;
+        if (contour[0].distanceTo(contour[contour.length - 1]) < 1e-5) contour.pop();
+        if (contour.length < 3) return null;
+
+        const axes = getBuildingPrincipalAxes(contour);
+        const local = contour.map((point) => {
+            const dx = point.x - axes.centerX;
+            const dy = point.y - axes.centerY;
+            return {
+                u: dx * axes.axisU.x + dy * axes.axisU.y,
+                v: dx * axes.axisV.x + dy * axes.axisV.y
+            };
+        });
+        const signedArea = local.reduce((sum, point, index) => {
+            const next = local[(index + 1) % local.length];
+            return sum + point.u * next.v - next.u * point.v;
+        }, 0);
+        const counterClockwise = signedArea > 0;
+        const ringSegments = 16;
+        const pointCount = local.length;
+        const positions = [];
+        const indices = [];
+
+        for (let ring = 0; ring <= ringSegments; ring += 1) {
+            const t = (ring / ringSegments) * Math.PI / 2;
+            const acrossScale = Math.cos(t);
+            const alongScale = 1 - 0.14 * Math.sin(t);
+            const roofZ = roofRise * Math.sin(t);
+            local.forEach((point) => {
+                const u = point.u * alongScale;
+                const v = point.v * acrossScale;
+                const x = axes.centerX + axes.axisU.x * u + axes.axisV.x * v;
+                const y = axes.centerY + axes.axisU.y * u + axes.axisV.y * v;
+                positions.push(x, y, baseZ + roofZ);
+            });
+        }
+
+        for (let ring = 0; ring < ringSegments; ring += 1) {
+            const outerOffset = ring * pointCount;
+            const innerOffset = (ring + 1) * pointCount;
+            for (let point = 0; point < pointCount; point += 1) {
+                const next = (point + 1) % pointCount;
+                const a = outerOffset + point;
+                const b = outerOffset + next;
+                const c = innerOffset + point;
+                const d = innerOffset + next;
+                if (counterClockwise) indices.push(a, b, c, b, d, c);
+                else indices.push(a, c, b, b, c, d);
+            }
+        }
+
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setIndex(indices);
+        geometry.computeVertexNormals();
+        geometry.computeBoundingSphere();
+        return geometry;
+    }
+
+    function combineBuildingGeometries(geometries) {
+        const THREE = smoothBuildingsThree;
+        const positions = [];
+        const indices = [];
+        let vertexOffset = 0;
+        geometries.forEach((geometry) => {
+            if (!geometry) return;
+            const position = geometry.getAttribute('position');
+            if (!position) return;
+            for (let index = 0; index < position.count; index += 1) {
+                positions.push(position.getX(index), position.getY(index), position.getZ(index));
+            }
+            if (geometry.index) {
+                const sourceIndices = geometry.index.array;
+                for (let index = 0; index < sourceIndices.length; index += 1) indices.push(sourceIndices[index] + vertexOffset);
+            } else {
+                for (let index = 0; index < position.count; index += 1) indices.push(vertexOffset + index);
+            }
+            vertexOffset += position.count;
+        });
+        if (!positions.length || !indices.length) return null;
+        const merged = new THREE.BufferGeometry();
+        merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        merged.setIndex(indices);
+        merged.computeVertexNormals();
+        merged.computeBoundingSphere();
+        return merged;
+    }
+
     function createSmoothBuildingMesh(feature, materialByHeight) {
         const THREE = smoothBuildingsThree;
         const geometry = feature && feature.geometry;
@@ -806,9 +935,9 @@
         const sourceHeight = Number(properties.render_height);
         const sourceMinHeight = Math.max(0, Number(properties.render_min_height) || 0);
         const height = Number.isFinite(sourceHeight) ? sourceHeight * zoomHeightScale : NaN;
-        // V219の標準fill-extrusionと同じく、地面からの基準高さはズームで縮めない。
         const minHeight = sourceMinHeight;
-        if (!Number.isFinite(height) || height - minHeight < 0.18) return [];
+        if (!Number.isFinite(height) || height - minHeight < 0.45) return [];
+
         const polygons = geometry.type === "Polygon" ? [geometry.coordinates] :
             (geometry.type === "MultiPolygon" ? geometry.coordinates : []);
         const output = [];
@@ -828,47 +957,47 @@
             if (!shape) return;
 
             const totalHeight = height - minHeight;
-            const xs = usable.map((point) => Number(point[0]));
-            const ys = usable.map((point) => Number(point[1]));
-            const footprintWidthM = (Math.max(...xs) - Math.min(...xs)) * 111319.49079327358 * Math.cos(centerLat * Math.PI / 180);
-            const footprintDepthM = (Math.max(...ys) - Math.min(...ys)) * 111132.954;
-            const narrowSideM = Math.max(0.35, Math.min(footprintWidthM, footprintDepthM));
-            // 建物の幅に合わせてベベルを制限し、細い建物でも屋根が崩れないようにする。
-            const bevelSize = Math.min(SMOOTH_BUILDING_BEVEL_SIZE_M, narrowSideM * 0.16);
-            const bevelEnabled = totalHeight >= 0.7 && bevelSize >= 0.08;
-            const bevelThickness = bevelEnabled
-                ? Math.min(SMOOTH_BUILDING_BEVEL_THICKNESS_M, totalHeight * 0.22, bevelSize * 0.9)
-                : 0;
-            const depth = Math.max(0.04, totalHeight - bevelThickness * 2);
-            let extruded;
+            const contour = shape.getPoints(12);
+            if (contour.length > 3 && contour[0].distanceTo(contour[contour.length - 1]) < 1e-5) contour.pop();
+            const axes = getBuildingPrincipalAxes(contour);
+            const halfWidth = Math.max(0.25, axes.halfWidth);
+            // 屋根の丸みをはっきり見せる。狭い建物は幅に合わせ、低い建物は高さに合わせて抑える。
+            const roofRise = Math.min(2.8, halfWidth * 0.88, totalHeight * 0.40);
+            const wallHeight = Math.max(0.18, totalHeight - roofRise);
+            let wallGeometry;
+            let roofGeometry;
             try {
-                extruded = new THREE.ExtrudeGeometry(shape, {
-                    depth,
+                wallGeometry = new THREE.ExtrudeGeometry(shape, {
+                    depth: wallHeight,
                     steps: 1,
-                    bevelEnabled,
-                    bevelSegments: bevelEnabled ? 7 : 0,
-                    bevelSize: bevelEnabled ? bevelSize : 0,
-                    bevelThickness,
-                    curveSegments: 5
+                    bevelEnabled: false,
+                    curveSegments: 12
                 });
-                extruded.computeVertexNormals();
-            } catch (_) {
-                return;
-            }
+                wallGeometry.computeVertexNormals();
+                roofGeometry = createKamabokoRoofGeometry(shape, roofRise, wallHeight);
+                const combined = combineBuildingGeometries([wallGeometry, roofGeometry]);
+                if (!combined) return;
+                const material = materialByHeight(height);
+                const mesh = new THREE.Mesh(combined, material);
+                mesh.frustumCulled = true;
 
-            let terrainHeight = 0;
-            try {
-                terrainHeight = Number(mapLibreMap.queryTerrainElevation({ lng: centerLng, lat: centerLat })) || 0;
-            } catch (_) { terrainHeight = 0; }
-            const baseCoordinate = window.maplibregl.MercatorCoordinate.fromLngLat(
-                { lng: centerLng, lat: centerLat }, terrainHeight + minHeight + bevelThickness
-            );
-            const scale = baseCoordinate.meterInMercatorCoordinateUnits();
-            const mesh = new THREE.Mesh(extruded, materialByHeight(height));
-            mesh.position.set(baseCoordinate.x, baseCoordinate.y, baseCoordinate.z);
-            mesh.scale.set(scale, scale, scale);
-            mesh.frustumCulled = true;
-            output.push(mesh);
+                let terrainHeight = 0;
+                try {
+                    terrainHeight = Number(mapLibreMap.queryTerrainElevation({ lng: centerLng, lat: centerLat })) || 0;
+                } catch (_) { terrainHeight = 0; }
+                const baseCoordinate = window.maplibregl.MercatorCoordinate.fromLngLat(
+                    { lng: centerLng, lat: centerLat }, terrainHeight + minHeight
+                );
+                const scale = baseCoordinate.meterInMercatorCoordinateUnits();
+                mesh.position.set(baseCoordinate.x, baseCoordinate.y, baseCoordinate.z);
+                mesh.scale.set(scale, scale, scale);
+                output.push(mesh);
+            } catch (error) {
+                console.debug('[Fushimi Map] A single kamaboko roof could not be generated:', error);
+            } finally {
+                wallGeometry?.dispose();
+                roofGeometry?.dispose();
+            }
         });
         return output;
     }
@@ -950,7 +1079,7 @@
         try {
             mapLibreMap.addLayer(layer, firstLabel ? firstLabel.id : undefined);
             smoothBuildingsLayer = layer;
-            console.info("[Fushimi Map] Rounded roof-wall 3D mesh layer added.");
+            console.info("[Fushimi Map] Kamaboko-style roof 3D mesh layer added.");
         } catch (error) {
             console.warn("[Fushimi Map] Rounded roof-wall mesh layer could not be added; native extrusions remain visible.", error);
         }
@@ -1043,7 +1172,7 @@
                 showNativeBuildings();
                 mapLibreMap.triggerRepaint();
                 if (smoothBuildingsLayer.lastFallbackReason !== "feature-limit") {
-                    console.info("[Fushimi Map] Too many visible buildings for the rounded mesh pass; native extrusions retained.", { count: uniqueFeatures.length });
+                    console.info("[Fushimi Map] Too many visible buildings for the kamaboko roof pass; native extrusions retained.", { count: uniqueFeatures.length });
                     smoothBuildingsLayer.lastFallbackReason = "feature-limit";
                 }
                 return;
@@ -1058,7 +1187,7 @@
                 meshes.forEach((mesh) => nextGroup.add(mesh));
             });
             const coverage = uniqueFeatures.length ? successfullyBuiltFeatures / uniqueFeatures.length : 0;
-            if (!nextGroup.children.length || coverage < 0.9) {
+            if (!nextGroup.children.length || coverage < 0.55) {
                 disposeSmoothBuildingGroup(nextGroup);
                 if (smoothBuildingsLayer.group) {
                     smoothBuildingsLayer.scene.remove(smoothBuildingsLayer.group);
@@ -1068,7 +1197,7 @@
                 smoothBuildingsLayer.scene.add(smoothBuildingsLayer.group);
                 showNativeBuildings();
                 if (smoothBuildingsLayer.lastFallbackReason !== "geometry-coverage") {
-                    console.info("[Fushimi Map] Rounded building coverage is incomplete; native extrusions retained.", {
+                    console.info("[Fushimi Map] Kamaboko roof coverage is incomplete; native extrusions retained.", {
                         visibleFeatures: uniqueFeatures.length,
                         generatedFeatures: successfullyBuiltFeatures
                     });
@@ -1089,7 +1218,7 @@
                 mapLibreMap.setLayoutProperty("fushimi-3d-buildings", "visibility", "none");
             }
             mapLibreMap.triggerRepaint();
-            console.info("[Fushimi Map] Rounded building meshes updated.", { count: nextGroup.children.length });
+            console.info("[Fushimi Map] Kamaboko-style curved roof meshes are active.", { meshCount: nextGroup.children.length, visibleFeatures: uniqueFeatures.length, generatedFeatures: successfullyBuiltFeatures, coverage: Math.round(coverage * 100) });
         } catch (error) {
             smoothBuildingsLayer.lastFeatureSignature = "";
             console.warn("[Fushimi Map] Rounded building mesh refresh failed; native buildings remain available.", error);
@@ -1118,7 +1247,7 @@
             scheduleSmoothBuildingRefresh(420);
         }).catch((error) => {
             smoothBuildingsImportPromise = null;
-            console.warn("[Fushimi Map] Three.js bevel renderer is unavailable; using native 3D buildings.", error);
+            console.warn("[Fushimi Map] Three.js kamaboko roof renderer is unavailable; using native 3D buildings.", error);
         });
     }
 
@@ -1179,7 +1308,7 @@
             loadSmoothBuildingRenderer(firstLabel);
             console.info("[Fushimi Map] 3D buildings added.", {
                 roundedFootprintCorners: window.FUSHIMI_MAPLIBRE_ROUNDED_CORNERS === true,
-                roofWallBevel: "custom 3D mesh (Three.js) when WebGL2 is available",
+                roofShape: "kamaboko-style arched barrel roof (Three.js) when WebGL2 is available",
                 pitchRange: [MIN_AUTO_PITCH, MAX_AUTO_PITCH]
             });
         } catch (error) {
@@ -1805,7 +1934,7 @@
                 scheduleOverlayProjection();
                 // 建物タイルがそろった後にも密集度を判定し、必要なら密集度に応じて角度を連続的に調整する。
                 scheduleAutomaticPitch(120);
-                // Three.js側の建物ベベルも、タイルがそろったタイミングで更新する。
+                // Three.js側のかまぼこ型屋根も、タイルがそろったタイミングで更新する。
                 scheduleSmoothBuildingRefresh(180);
             });
 

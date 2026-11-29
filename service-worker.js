@@ -1,9 +1,9 @@
-/* Fushimi Inari Smart Guide — offline support (v220 rounded roof-wall building mesh) */
+/* Fushimi Inari Smart Guide — offline support (v221 kamaboko-style roof mesh) */
 'use strict';
 
-const CACHE_NAME = 'fushimi-smart-guide-v220';
+const CACHE_NAME = 'fushimi-smart-guide-v221';
 const CACHE_PREFIX = 'fushimi-smart-guide-';
-const WORKER_VERSION = 220;
+const WORKER_VERSION = 221;
 const VIDEO_PATH = '/videos/fushimi.mp4';
 const CDN_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',

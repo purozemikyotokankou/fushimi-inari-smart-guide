@@ -54,7 +54,7 @@
                 window.maplibregl = library;
                 window.FUSHIMI_MAPLIBRE_ROUNDED_CORNERS = true;
                 window.FUSHIMI_MAPLIBRE_VERSION = "6.20.0";
-                console.info("[Fushimi Map] MapLibre GL JS 6.20.0 loaded; enhanced 3D building rounding is available.");
+                console.info("[Fushimi Map] MapLibre GL JS 6.20.0 loaded; kamaboko-style 3D roofs are available.");
                 return;
             } catch (error) {
                 console.warn("[Fushimi Map] MapLibre v6 unavailable; trying the compatible v5 fallback.", error);
@@ -77,7 +77,7 @@
             const orderedScripts = [
                 "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
                 "js/language.js?v=204-popup-pane-gesture-fix",
-                "js/map-engine-maplibre.js?v=220-rounded-roof-wall-mesh",
+                "js/map-engine-maplibre.js?v=221-kamaboko-roof",
                 "js/navigation-pdr.js?v=212-cluster-hidden",
                 "js/planner.js?v=216-dom-ready-map-boot",
                 "js/planner-weather.js?v=138",
