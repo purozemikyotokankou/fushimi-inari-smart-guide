@@ -1,9 +1,9 @@
-/* Fushimi Inari Smart Guide — offline support (v218 softened 3D building appearance) */
+/* Fushimi Inari Smart Guide — offline support (v219 density-responsive top-down camera) */
 'use strict';
 
-const CACHE_NAME = 'fushimi-smart-guide-v218';
+const CACHE_NAME = 'fushimi-smart-guide-v219';
 const CACHE_PREFIX = 'fushimi-smart-guide-';
-const WORKER_VERSION = 218;
+const WORKER_VERSION = 219;
 const VIDEO_PATH = '/videos/fushimi.mp4';
 const CDN_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',

@@ -17,16 +17,12 @@
     const MAX_MAPLIBRE_ZOOM = MAX_LEAFLET_ZOOM - LEAFLET_ZOOM_OFFSET;
     const DEFAULT_ZOOM = 17;
     // 3Dカメラは画面内の建物密度に合わせて連続的に自動調整する。
-    // MapLibreは0°が真上、数字が大きいほど地平線方向へ寝た視点になる。
-    // 建物が少ない場所は54°、非常に密集した場所は90°に近い86°まで上げる。
-    // 60°を超える角度はMapLibreでも実験的扱いなので、上限は86°に抑える。
+    // MapLibreは0°が真上。建物が少ない場所では54°、密集地ほど0°へ近づける。
+    // 0〜54°の範囲で調整し、密集した街区を屋根越しに見渡しやすくする。
     const DEFAULT_PITCH = 54;
-    const MIN_AUTO_PITCH = 54;
-    const MAX_AUTO_PITCH = 86;
+    const MIN_AUTO_PITCH = 0;
+    const MAX_AUTO_PITCH = 54;
     const AUTO_PITCH_DEBOUNCE_MS = 360;
-    // 駅・参道商店街・楼門側のスポットが集まる入口エリアの概略範囲。
-    // data/spots.jsonの入口・駅・飲食店・買物スポット分布を基にした表示用判定領域。
-    const ENTRANCE_ZONE = { south: 34.9657, north: 34.9701, west: 135.7687, east: 135.7758 };
     const TERRAIN_SOURCE_ID = "fushimi-terrain-dem";
     const HILLSHADE_LAYER_ID = "fushimi-terrain-hillshade";
     const TERRAIN_TILE_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
@@ -773,12 +769,6 @@
         }
     }
 
-    function isInEntranceZone(center) {
-        if (!center || !Number.isFinite(center.lat) || !Number.isFinite(center.lng)) return false;
-        return center.lat >= ENTRANCE_ZONE.south && center.lat <= ENTRANCE_ZONE.north &&
-            center.lng >= ENTRANCE_ZONE.west && center.lng <= ENTRANCE_ZONE.east;
-    }
-
     function getVisibleBuildingStats() {
         if (!mapLibreMap || !mapLibreMap.isStyleLoaded() || !mapLibreMap.getLayer("fushimi-3d-buildings")) {
             return { count: 0, tallCount: 0 };
@@ -818,22 +808,16 @@
         // 広域表示では立体物の判定が不安定なので、標準角度で全体を見渡す。
         if (!Number.isFinite(zoom) || zoom < 14.5) return DEFAULT_PITCH;
 
-        const center = mapLibreMap.getCenter();
-        const entranceArea = isInEntranceZone(center);
         const buildingStats = zoom >= 15 ? getVisibleBuildingStats() : { count: 0, tallCount: 0 };
 
         // 高い建物は少し重みを加える。重複描画された同じ建物は事前に除外済み。
         const effectiveDensity = buildingStats.count + Math.min(buildingStats.tallCount, 10) * 0.75;
 
-        // 建物数に応じて54°から86°まで連続的に変化させる。
-        // smoothstepで中間域の変化をなめらかにし、密集地ほど90°に近づける。
+        // 建物数が増えるほどカメラを真上（0°）へ倒す。
+        // 2棟以下は標準54°、32相当以上で0°。smoothstepで中間の切替も滑らかにする。
         const densityProgress = Math.max(0, Math.min(1, (effectiveDensity - 2) / 30));
         const smoothProgress = densityProgress * densityProgress * (3 - 2 * densityProgress);
-        let targetPitch = MIN_AUTO_PITCH + (MAX_AUTO_PITCH - MIN_AUTO_PITCH) * smoothProgress;
-
-        // 入口付近はスポットも集中するため、建物数が少なくても少しだけ角度を上げる。
-        // 建物が増えた分は上の連続カーブでさらに86°近くまで上がる。
-        if (entranceArea) targetPitch = Math.max(targetPitch, 61);
+        const targetPitch = MAX_AUTO_PITCH - (MAX_AUTO_PITCH - MIN_AUTO_PITCH) * smoothProgress;
 
         return Math.max(MIN_AUTO_PITCH, Math.min(MAX_AUTO_PITCH, targetPitch));
     }
@@ -1222,7 +1206,7 @@
 
     // MapLibreの地図操作を常時有効にする。
     // 地図の表示範囲を固定せず、パン・ズームはユーザーに任せる。
-    // 3D角度は画面内の建物密度に応じて54〜86度でなめらかに自動調整し、北向きは維持する。
+    // 3D角度は画面内の建物密度に応じて54〜0度でなめらかに自動調整し、北向きは維持する。
     function enableFreeMapMovement() {
         if (!mapLibreMap) return;
         try { mapLibreMap.setMaxBounds(null); } catch (_) {}
@@ -1669,7 +1653,7 @@
         fitBounds,
         followLocation,
         setNavigationMode,
-        // 互換用API。数値指定なら54〜86°へ設定し、引数なしなら自動角度へ戻す。
+        // 互換用API。数値指定なら0〜54°へ設定し、引数なしなら自動角度へ戻す。
         setPitch
     };
 })();
