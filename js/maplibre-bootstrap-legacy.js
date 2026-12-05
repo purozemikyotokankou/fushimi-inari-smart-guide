@@ -6,10 +6,11 @@
     var scripts = [
         "https://unpkg.com/maplibre-gl@5.7.1/dist/maplibre-gl.js",
         "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
-        "js/language.js?v=204-popup-pane-gesture-fix",
-        "js/map-engine-maplibre.js?v=223-terrain-draped-routes",
+        "js/language.js?v=224-i18n",
+        "js/spot-translations.js?v=224-i18n",
+        "js/map-engine-maplibre.js?v=224-i18n",
         "js/navigation-pdr.js?v=212-cluster-hidden",
-        "js/planner.js?v=216-dom-ready-map-boot",
+        "js/planner.js?v=224-i18n",
         "js/planner-weather.js?v=138",
         "js/planner-ambient-light.js?v=138"
     ];

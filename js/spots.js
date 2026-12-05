@@ -44,24 +44,29 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function localized(value) {
-        if (value === null || value === undefined) {
-            return "";
+        if (value === null || value === undefined) return "";
+        const lang = String(getLanguage() || "ja").toLowerCase().slice(0, 2);
+        if (typeof value === "object") {
+            const direct = value[lang] || (lang === "zh" ? value["zh-CN"] : "") || value.ja || value.en || value.zh || value.ko;
+            if (direct) return String(direct);
+            const shared = window.getFushimiSpotTranslation?.(value, "name", lang);
+            return shared || "";
         }
-
-        if (typeof value === "string") {
-            return value;
+        const source = String(value);
+        if (lang === "ja") return source;
+        // Existing spot records store Japanese strings. Match the value back to
+        // its canonical record so list cards, popups and detail panels all use
+        // the same shared translation without changing spots.json coordinates.
+        const fields = ["name", "description", "category", "time"];
+        for (const spot of spots) {
+            for (const field of fields) {
+                if (spot && spot[field] !== null && spot[field] !== undefined && String(spot[field]) === source) {
+                    const translated = window.getFushimiSpotTranslation?.(spot, field, lang);
+                    if (translated) return translated;
+                }
+            }
         }
-
-        const lang = getLanguage();
-
-        return (
-            value[lang] ||
-            value.ja ||
-            value.en ||
-            value.zh ||
-            value.ko ||
-            ""
-        );
+        return source;
     }
 
 
@@ -138,6 +143,10 @@ document.addEventListener("DOMContentLoaded", function () {
             return "transport";
         }
 
+        if (["買う", "Shopping", "Shop", "buy", "shopping", "store"].includes(value)) {
+            return "shopping";
+        }
+
         return value;
     }
 
@@ -166,6 +175,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
             case "transport":
                 return tSafe("transport", "交通");
+
+            case "shopping":
+                return tSafe("shopping", "買う");
 
             default:
                 return localized(category);

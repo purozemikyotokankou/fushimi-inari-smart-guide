@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#f5f5f7">
-    <title>伏見稲荷スマートガイド</title>
+    <title data-i18n="appTitle">伏見稲荷スマートガイド</title>
     <!-- V220: rounded roof-wall bevel meshes + V219 density-responsive top-down pitch (54–0 degrees). -->
 
     <link rel="stylesheet" href="css/style.css">
@@ -141,12 +141,12 @@
             <div class="planner-map-section">
                 <div class="planner-map-title">
                     <span class="planner-map-eyebrow">FUSHIMI INARI · SMART GUIDE</span>
-                    <h1>観光マップ</h1>
+                    <h1 data-i18n="mapPageTitle">観光マップ</h1>
                 </div>
 
-                <div id="map" aria-label="伏見稲荷の地図">
+                <div id="map" aria-label="伏見稲荷の地図" data-i18n-aria-label="mapPageTitle">
                     <div id="maplibreBase" aria-label="伏見稲荷の3Dベースマップ"></div>
-                    <div id="maplibreStatus" class="maplibre-status" role="status" aria-live="polite" aria-label="伏見稲荷の地図を読み込んでいます" hidden>
+                    <div id="maplibreStatus" class="maplibre-status" role="status" aria-live="polite" aria-label="伏見稲荷の地図を読み込んでいます" data-i18n-aria-label="mapStatusLoading" hidden>
                         <div class="maplibre-loading-scene" aria-hidden="true">
                             <div class="maplibre-torii-tunnel">
                             <span class="maplibre-torii-gate" style="--gate-index:0"><svg viewBox="0 0 140 100" aria-hidden="true" focusable="false"><path d="M5 22 Q70 1 135 22 L130 34 Q70 16 10 34 Z"/><path d="M12 29 H128 V38 H12 Z"/><path d="M24 36 H37 V88 H24 Z"/><path d="M103 36 H116 V88 H103 Z"/><path d="M19 82 H42 V91 H19 Z"/><path d="M98 82 H121 V91 H98 Z"/></svg></span>
@@ -158,131 +158,131 @@
                             </div>
                         </div>
                         <div class="maplibre-progress-row">
-                            <div class="maplibre-loading-progress" role="progressbar" aria-label="地図の準備状況" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                            <div class="maplibre-loading-progress" role="progressbar" aria-label="地図の準備状況" data-i18n-aria-label="mapProgressLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                                 <span class="maplibre-loading-progress-track"><span id="maplibreProgressFill"></span></span>
                             </div>
                             <span class="maplibre-loading-progress-label" id="maplibreProgressLabel" aria-hidden="true">0%</span>
                         </div>
-                        <span id="maplibreStatusText">地図を準備しています…</span>
-                        <button type="button" id="maplibreRetry" hidden>再読み込み</button>
+                        <span id="maplibreStatusText" data-i18n="mapStatusLoading">地図を準備しています…</span>
+                        <button type="button" id="maplibreRetry" data-i18n="reloadMap" hidden>再読み込み</button>
                     </div>
                 </div>
 
-                <details class="planner-data-credits" aria-label="地図・データの出典">
+                <details class="planner-data-credits" aria-label="地図・データの出典" data-i18n-aria-label="mapSourcesTitle">
                     <summary><span aria-hidden="true">ⓘ</span> <span data-i18n="mapSources">データ出典</span></summary>
                     <div class="planner-data-credits-panel">
                         <h2 data-i18n="mapSourcesTitle">地図・データの出典</h2>
                         <ul class="planner-data-source-list">
                             <li>
-                                <strong>3Dベースマップ：</strong>
+                                <strong data-i18n="creditBaseTitle">3Dベースマップ：</strong>
                                 <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> ·
                                 <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> ·
                                 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors（ODbL）</a>
-                                <small>地図の道路・地名・建物などの基礎データ。表示スタイルはOpenFreeMap Positronです。</small>
+                                <small data-i18n="creditBaseDescription">道路・地名・建物などの地理データ。表示スタイルはOpenFreeMap Positronです。</small>
                             </li>
                             <li>
-                                <strong>3D標高・地形データ：</strong>
+                                <strong data-i18n="creditTerrainTitle">3D標高・地形データ：</strong>
                                 <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Mapzen Terrain Tiles on AWS</a> ·
-                                <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener noreferrer">Tilezen / 地形データの出典・帰属表記</a>
-                                <small>アプリの標高タイルURLはAWSのTerrariumタイルです。提供元の説明ではSRTM、GMTED2010などの標高データを利用しています。</small>
+                                <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener noreferrer" data-i18n="creditTilezenAttribution">Tilezen / 地形データの出典・帰属表記</a>
+                                <small data-i18n="creditTerrainDescription">AWS Terrarium形式の標高タイルを使用します。提供元の説明ではSRTM、GMTED2010などの標高データを利用しています。</small>
                             </li>
                             <li>
-                                <strong>2D代替地図・スポット一覧地図：</strong>
+                                <strong data-i18n="creditFallbackTitle">2D代替地図・スポット一覧地図：</strong>
                                 <a href="https://carto.com/attribution/" target="_blank" rel="noopener noreferrer">CARTO</a> ·
                                 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>
-                                <small>3D地図が利用できない場合のCARTO Positronと、スポット一覧ページのOpenStreetMapタイルに関する表記です。</small>
+                                <small data-i18n="creditFallbackDescription">3D地図が利用できない場合のCARTO Positronと、スポット一覧ページのOpenStreetMapタイルに関する表記です。</small>
                             </li>
                             <li>
-                                <strong>天気・日の出／日の入り：</strong>
+                                <strong data-i18n="creditWeatherTitle">天気・日の出／日の入り：</strong>
                                 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo API</a> ·
-                                <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">データライセンス：CC BY 4.0</a>
-                                <small>現在天気と日の出・日の入り時刻を、地図上部の環境色演出に利用します。</small>
+                                <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" data-i18n="creditLicenseCCBY">データライセンス：CC BY 4.0</a>
+                                <small data-i18n="creditWeatherDescription">現在天気と日の出・日の入り時刻を、地図上部の環境色演出に利用します。</small>
                             </li>
                             <li>
-                                <strong>伏見稲荷周辺のスポット・参道データ：</strong>
+                                <strong data-i18n="creditDataTitle">伏見稲荷周辺のスポット・参道データ：</strong>
                                 <code>data/spots.json</code> · <code>data/routes.json</code>
-                                <small>プロジェクト内で管理している編集データです。個々のスポット情報・写真・参道データの原典や更新日を記録する欄は現行JSONにないため、項目ごとの出典はここでは特定できません。</small>
+                                <small data-i18n="creditDataDescription">プロジェクト内で管理している編集データです。現行JSONには個々の情報や写真の原典・更新日を記録する欄がないため、項目ごとの出典は特定できません。</small>
                             </li>
                             <li>
-                                <strong>一般道路の徒歩ルート補助：</strong>
+                                <strong data-i18n="creditOSRMTitle">一般道路の徒歩ルート補助：</strong>
                                 <a href="https://project-osrm.org/" target="_blank" rel="noopener noreferrer">OSRM</a> ·
                                 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors（ODbL）</a>
-                                <small>伏見稲荷エリア外などで、アプリ内の参道データを補う場合にOSRMの公開ルーティングサービスを利用します。</small>
+                                <small data-i18n="creditOSRMDescription">伏見稲荷エリア外などで、アプリ内の参道データを補う場合にOSRMの公開ルーティングサービスを利用します。</small>
                             </li>
                             <li>
-                                <strong>現在地・端末センサー：</strong>
+                                <strong data-i18n="creditLocationTitle">現在地・端末センサー：</strong>
                                 <a href="https://developer.mozilla.org/docs/Web/API/Geolocation_API" target="_blank" rel="noopener noreferrer">Geolocation API</a> ·
                                 <a href="https://developer.mozilla.org/docs/Web/API/DeviceMotionEvent" target="_blank" rel="noopener noreferrer">DeviceMotionEvent</a> ·
                                 <a href="https://developer.mozilla.org/docs/Web/API/DeviceOrientationEvent" target="_blank" rel="noopener noreferrer">DeviceOrientationEvent</a>
-                                <small>端末・ブラウザ標準の位置情報、歩行・方位センサー機能を使用します。利用可否と精度は端末・ブラウザの仕様に依存します。</small>
+                                <small data-i18n="creditLocationDescription">端末・ブラウザ標準の位置情報、歩行・方位センサー機能を使用します。利用可否と精度は端末・ブラウザに依存します。</small>
                             </li>
                             <li>
-                                <strong>駅の時刻表（外部公式ページへのリンク）：</strong>
-                                <a href="https://www.keihan.co.jp/traffic/station/150/info.html" target="_blank" rel="noopener noreferrer">京阪・龍谷大前深草駅</a> ·
-                                <a href="https://www.keihan.co.jp/traffic/station/151/info.html" target="_blank" rel="noopener noreferrer">京阪・伏見稲荷駅</a> ·
-                                <a href="https://timetable.jr-odekake.net/" target="_blank" rel="noopener noreferrer">JR西日本（JRおでかけネット）</a>
-                                <small>時刻表データをアプリ内に取り込むのではなく、各鉄道会社の公式ページを開きます。</small>
+                                <strong data-i18n="creditTimetableTitle">駅の時刻表（外部公式ページへのリンク）：</strong>
+                                <a href="https://www.keihan.co.jp/traffic/station/150/info.html" target="_blank" rel="noopener noreferrer" data-i18n="creditKeihanFukakusa">京阪・龍谷大前深草駅</a> ·
+                                <a href="https://www.keihan.co.jp/traffic/station/151/info.html" target="_blank" rel="noopener noreferrer" data-i18n="creditKeihanFushimiInari">京阪・伏見稲荷駅</a> ·
+                                <a href="https://timetable.jr-odekake.net/" target="_blank" rel="noopener noreferrer" data-i18n="creditJRTimetable">JR西日本（JRおでかけネット）</a>
+                                <small data-i18n="creditTimetableDescription">時刻表データをアプリ内に取り込むのではなく、各鉄道会社の公式ページを開きます。</small>
                             </li>
                             <li>
-                                <strong>伏見稲荷の混雑予報（外部公式ページへのリンク）：</strong>
-                                <a href="https://ja.kyoto.travel/comfort/fushimi/" target="_blank" rel="noopener noreferrer">京都市観光協会・観光快適度</a>
-                                <small>アプリ内に混雑データを取り込まず、公式ページを別画面で開きます。</small>
+                                <strong data-i18n="creditCrowdTitle">伏見稲荷の混雑予報（外部公式ページへのリンク）：</strong>
+                                <a href="https://ja.kyoto.travel/comfort/fushimi/" target="_blank" rel="noopener noreferrer" data-i18n="creditKyotoCrowd">京都市観光協会・観光快適度</a>
+                                <small data-i18n="creditCrowdDescription">アプリ内に混雑データを取り込まず、公式ページを別画面で開きます。</small>
                             </li>
                             <li>
-                                <strong>共有用QRコード生成：</strong>
+                                <strong data-i18n="creditQRTitle">共有用QRコード生成：</strong>
                                 <a href="https://api.qrserver.com/" target="_blank" rel="noopener noreferrer">QRServer API</a>
-                                <small>スポット共有用QR画像の生成に利用します。</small>
+                                <small data-i18n="creditQRDescription">スポット共有用QR画像の生成に利用します。</small>
                             </li>
                             <li>
-                                <strong>地図表示ライブラリ・配信CDN：</strong>
+                                <strong data-i18n="creditLibraryTitle">地図表示ライブラリ・配信CDN：</strong>
                                 <a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre GL JS</a> ·
                                 <a href="https://leafletjs.com/" target="_blank" rel="noopener noreferrer">Leaflet</a> ·
                                 <a href="https://unpkg.com/" target="_blank" rel="noopener noreferrer">UNPKG</a>
-                                <small>地図の描画・既存スポットレイヤー表示に使うソフトウェアです（地理データの提供元とは別です）。</small>
+                                <small data-i18n="creditLibraryDescription">地図の描画・既存スポットレイヤー表示に使うソフトウェアです（地理データの提供元とは別です）。</small>
                             </li>
                             <li>
-                                <strong>画像・動画・アイコン等のローカル素材：</strong>
+                                <strong data-i18n="creditLocalMediaTitle">画像・動画・アイコン等のローカル素材：</strong>
                                 <code>images/</code> · <code>videos/</code>
-                                <small>素材ごとの撮影者・権利者・出典は現行データに記録されていないものがあります。公開前に素材単位で利用許諾とクレジットを確認してください。</small>
+                                <small data-i18n="creditLocalMediaDescription">素材ごとの撮影者・権利者・出典は現行データに記録されていないものがあります。公開前に素材単位で利用許諾とクレジットを確認してください。</small>
                             </li>
                         </ul>
                     </div>
                 </details>
 
                 <div class="planner-top-actions" aria-label="Map actions">
-                    <button type="button" id="openMapSearchBtn" class="map-action-tile map-search-action" aria-label="スポットを検索" aria-expanded="false" aria-controls="mapSearchPopover">
+                    <button type="button" id="openMapSearchBtn" class="map-action-tile map-search-action" aria-label="スポットを検索" data-i18n-aria-label="spotSearchLabel" aria-expanded="false" aria-controls="mapSearchPopover">
                         <span class="map-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="10.8" cy="10.8" r="6.2"></circle><path d="m15.4 15.4 4.2 4.2"></path></svg></span>
-                        <span class="map-action-label">検索</span>
+                        <span class="map-action-label" data-i18n="mapSearchLabel">検索</span>
                     </button>
-                    <button type="button" id="openSavedSpotsBtn" class="map-action-tile map-saved-action" aria-label="保存したスポットを表示" aria-controls="savedSpotsDialog">
+                    <button type="button" id="openSavedSpotsBtn" class="map-action-tile map-saved-action" aria-label="保存したスポットを表示" data-i18n-aria-label="savedSpots" aria-controls="savedSpotsDialog">
                         <span class="map-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.8L6 21Z"/></svg></span>
                         <span class="map-action-label" data-saved-ui="open">保存済み</span>
                     </button>
                 </div>
                 <div class="map-search-popover" id="mapSearchPopover" hidden>
-                    <label for="searchInput">スポットを検索</label>
+                    <label for="searchInput" data-i18n="spotSearchLabel">スポットを検索</label>
                     <div class="map-search-input-row">
-                        <input id="searchInput" class="planner-search-input" type="search" autocomplete="off" placeholder="スポット名・キーワード">
-                        <button type="button" id="closeMapSearchBtn" class="map-search-close" aria-label="検索を閉じる">×</button>
+                        <input id="searchInput" class="planner-search-input" type="search" autocomplete="off" placeholder="スポット名・キーワード" data-i18n-placeholder="spotSearchPlaceholder">
+                        <button type="button" id="closeMapSearchBtn" class="map-search-close" aria-label="検索を閉じる" data-i18n-aria-label="closeSearch">×</button>
                     </div>
                 </div>
-                <div class="planner-location-dock" aria-label="Current location">
-                    <button type="button" id="locationBtn" class="map-action-tile map-location-action" title="現在地を表示" aria-label="現在地を表示">
+                <div class="planner-location-dock" aria-label="Current location" data-i18n-aria-label="showCurrentLocation">
+                    <button type="button" id="locationBtn" class="map-action-tile map-location-action" title="現在地を表示" aria-label="現在地を表示" data-i18n-title="showCurrentLocation" data-i18n-aria-label="showCurrentLocation">
                         <span class="map-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.2"></circle><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"></path></svg></span>
-                        <span class="map-action-label">現在地</span>
+                        <span class="map-action-label" data-i18n="currentLocation">現在地</span>
                     </button>
                 </div>
-                <div class="planner-map-hint" aria-hidden="true">地図を動かしてスポットを探せます</div>
+                <div class="planner-map-hint" aria-hidden="true" data-i18n="mapHint">地図を動かしてスポットを探せます</div>
             </div>
         </section>
-        <aside class="planner-spot-panel is-collapsed" id="plannerBottomSheet" aria-label="Spot information">
+        <aside class="planner-spot-panel is-collapsed" id="plannerBottomSheet" aria-label="Spot information" data-i18n-aria-label="spotList">
             <button
                 type="button"
                 id="plannerSheetHandle"
                 class="planner-sheet-handle"
                 aria-expanded="false"
                 aria-controls="plannerSheetContent"
-                aria-label="上下にスワイプしてスポット一覧を開閉"
+                aria-label="上下にスワイプしてスポット一覧を開閉" data-i18n-aria-label="toggleSpotList"
             >
                 <span class="planner-sheet-grabber" aria-hidden="true"></span>
                 
@@ -303,7 +303,7 @@
                 <div class="planner-category-grid planner-category-main-grid">
                     <button type="button" class="category category-button active" data-category="all"><span class="category-glyph category-glyph-image" style="--category-mask: url('./images/icons/category-all.svg')" aria-hidden="true"></span><span class="category-label" data-ja="すべて" data-en="All" data-zh="全部" data-ko="전체">すべて</span></button>
                     <button type="button" class="category category-button" data-category="sightseeing"><span class="category-glyph category-glyph-image" style="--category-mask: url('./images/icons/category-sightseeing.svg')" aria-hidden="true"></span><span class="category-label" data-ja="見どころ" data-en="Explore" data-zh="景点" data-ko="명소">見どころ</span></button>
-                    <button type="button" class="category-button food-category-trigger" id="foodCategoryTrigger" aria-expanded="false" aria-controls="foodCategoryOptions" aria-label="食べる・買うを選ぶ">
+                    <button type="button" class="category-button food-category-trigger" id="foodCategoryTrigger" aria-expanded="false" aria-controls="foodCategoryOptions" aria-label="食べる・買うを選ぶ" data-i18n-aria-label="eatShop">
     <span class="category-glyph category-glyph-image" style="--category-mask: url('./images/icons/category-food-shop.svg')" aria-hidden="true"></span>
     <span class="category-label" data-ja="食べる・買う" data-en="Eat & Shop" data-zh="餐饮·购物" data-ko="먹기·쇼핑">食べる・買う</span>
 </button>
@@ -313,7 +313,7 @@
             </div>
             <div class="food-category-options food-category-face food-category-back-face" id="foodCategoryOptions" aria-hidden="true">
                 <div class="planner-category-grid food-submenu-grid">
-                    <button type="button" class="food-close-button food-choice-button" id="foodCategoryClose" aria-label="食べる・買うを閉じる">
+                    <button type="button" class="food-close-button food-choice-button" id="foodCategoryClose" aria-label="食べる・買うを閉じる" data-i18n-aria-label="closeEatShop">
     <span class="category-glyph category-glyph-image" style="--category-mask: url('./images/icons/category-back.svg')" aria-hidden="true"></span>
     <span class="category-label food-choice-label" data-ja="閉じる" data-en="Back" data-zh="返回" data-ko="뒤로">閉じる</span>
 </button>
@@ -341,13 +341,13 @@
                     <div class="sheet-section-heading">
                         <h2 data-i18n="selectedSpots">選択したスポット</h2>
                         <div class="selected-heading-actions">
-                            <span class="sheet-section-note">ルート順</span>
-                            <button type="button" id="cancelSelectedSpotsBtn" class="cancel-selected-spots-button" hidden>選択をキャンセル</button>
+                            <span class="sheet-section-note" data-i18n="routeOrder">ルート順</span>
+                            <button type="button" id="cancelSelectedSpotsBtn" class="cancel-selected-spots-button" data-i18n="cancelSelection" hidden>選択をキャンセル</button>
                         </div>
                     </div>
                     <div id="selectedSpots">
                         <div id="selectedList">
-                            <p>スポットを選択してください。</p>
+                            <p data-i18n="selectSpotPrompt">スポットを選択してください。</p>
                         </div>
                     </div>
                 </section>
@@ -362,23 +362,23 @@
                             <strong id="spotCount">0か所</strong>
                         </div>
                         <div class="route-stat">
-                            <span class="route-stat-label">距離</span>
+                            <span class="route-stat-label" data-i18n="distance">距離</span>
                             <strong id="distance">0 km</strong>
                         </div>
                         <div class="route-stat">
-                            <span class="route-stat-label">徒歩時間</span>
+                            <span class="route-stat-label" data-i18n="walkingTime">徒歩時間</span>
                             <strong id="walkTime">0分</strong>
                         </div>
                         <div class="route-stat">
-                            <span class="route-stat-label">滞在時間</span>
+                            <span class="route-stat-label" data-i18n="stayDuration">滞在時間</span>
                             <strong id="stayTime">0分</strong>
                         </div>
                     </div>
                 </section>
 
                 <section class="planner-actions">
-                    <button type="button" id="saveRoute" class="sheet-action sheet-action-primary">💾 <span data-i18n="saveRoute">ルートを保存</span></button>
-                    <button type="button" id="googleFormButton" class="sheet-action">📝 アンケート</button>
+                    <button type="button" id="saveRoute" class="sheet-action sheet-action-primary" aria-label="ルートを保存" data-i18n-aria-label="saveRoute">💾 <span data-i18n="saveRoute">ルートを保存</span></button>
+                    <button type="button" id="googleFormButton" class="sheet-action" aria-label="アンケート" data-i18n-aria-label="survey">📝 <span data-i18n="survey">アンケート</span></button>
                 </section>
             </div>
         </aside>
@@ -397,7 +397,7 @@
                 <header class="spot-share-dialog-header">
                     <div>
                         <p class="spot-share-eyebrow">FUSHIMI INARI SMART GUIDE</p>
-                        <h2 id="spotShareTitle">スポットをシェア</h2>
+                        <h2 id="spotShareTitle" data-i18n="shareSpotTitle">スポットをシェア</h2>
                     </div>
                     <button type="button" class="spot-share-close" data-share-close aria-label="閉じる">×</button>
                 </header>
@@ -406,17 +406,17 @@
                     <img id="spotShareQrImage" class="spot-share-qr-image" alt="別の端末でスポットを開くQRコード" referrerpolicy="no-referrer">
                     <p id="spotShareQrFallback" class="spot-share-qr-fallback" hidden>QRコードを読み込めませんでした。リンクをコピーして共有してください。</p>
                 </div>
-                <p id="spotShareHint" class="spot-share-hint">QRコードを読み取ると、同じスポットを開けます。</p>
-                <label class="spot-share-link-label" for="spotShareUrlInput">共有リンク</label>
+                <p id="spotShareHint" class="spot-share-hint" data-i18n="qrDescription">QRコードを読み取ると、同じスポットを開けます。</p>
+                <label class="spot-share-link-label" for="spotShareUrlInput" data-i18n="shareLink">共有リンク</label>
                 <input id="spotShareUrlInput" class="spot-share-url-input" type="url" readonly>
                 <div class="spot-share-dialog-actions">
                     <button type="button" id="copySpotShareUrl" class="spot-share-copy-button">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1.5 1.5 0 0 0-1.5-1.5h-9A1.5 1.5 0 0 0 4 5v10.5A1.5 1.5 0 0 0 5.5 17H8"></path></svg>
-                        <span>リンクをコピー</span>
+                        <span data-i18n="copyLink">リンクをコピー</span>
                     </button>
                     <button type="button" id="nativeSpotShare" class="spot-share-native-button">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg>
-                        <span>共有</span>
+                        <span data-i18n="share">共有</span>
                     </button>
                 </div>
                 <p id="spotShareStatus" class="spot-share-status" role="status" aria-live="polite"></p>
@@ -429,7 +429,7 @@
                 <header class="spot-share-dialog-header">
                     <div>
                         <p class="spot-share-eyebrow">FUSHIMI INARI SMART GUIDE</p>
-                        <h2 id="savedSpotsTitle">保存したスポット</h2>
+                        <h2 id="savedSpotsTitle" data-i18n="savedSpotsDialogTitle">保存したスポット</h2>
                     </div>
                     <button type="button" class="spot-share-close" data-saved-close aria-label="閉じる">×</button>
                 </header>
@@ -443,8 +443,8 @@
 </main>
 
 <!-- V6 is loaded as an ES module. The bootstrap preserves the legacy global-script order. -->
-<script type="module" src="js/maplibre-bootstrap.js?v=223-terrain-draped-routes"></script>
-<script nomodule defer src="js/maplibre-bootstrap-legacy.js?v=223-terrain-draped-routes"></script>
+<script type="module" src="js/maplibre-bootstrap.js?v=224-i18n"></script>
+<script nomodule defer src="js/maplibre-bootstrap-legacy.js?v=224-i18n"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         const links = document.querySelectorAll(".planner-site-header nav a");

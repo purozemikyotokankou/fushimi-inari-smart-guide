@@ -548,6 +548,22 @@
         return String(selectorLanguage || savedLanguage || "ja").toLowerCase().slice(0, 2);
     }
 
+    function plannerText(key, fallback) {
+        try {
+            const value = typeof window.t === "function" ? window.t(key) : "";
+            if (value && value !== key) return value;
+        } catch (_) {}
+        return fallback || "";
+    }
+
+    function plannerTextWithValues(key, values, fallback) {
+        let value = plannerText(key, fallback);
+        Object.entries(values || {}).forEach(([name, replacement]) => {
+            value = value.replaceAll(`{${name}}`, String(replacement));
+        });
+        return value;
+    }
+
     // spots.json の既存データは name / description が日本語文字列のため、
     // 言語選択を変えてもそのまま表示されていた。既存データを壊さず、
     // 既知スポットの名称・説明を表示言語ごとに補完する。
@@ -724,14 +740,19 @@
     };
 
     function getSpotI18nText(spot, field, language) {
-        const entries = spot && spot.i18n && typeof spot.i18n === "object" ? spot.i18n : null;
-        if (!entries) return "";
         const candidates = language === "zh" ? ["zh", "zh-CN", "zh-TW"] : [language];
-        for (const key of candidates) {
-            const entry = entries[key];
-            const text = entry && entry[field];
-            if (text !== null && text !== undefined && String(text).trim()) return String(text);
+        const entries = spot && spot.i18n && typeof spot.i18n === "object" ? spot.i18n : null;
+        if (entries) {
+            for (const key of candidates) {
+                const entry = entries[key];
+                const text = entry && entry[field];
+                if (text !== null && text !== undefined && String(text).trim()) return String(text);
+            }
         }
+        // V224 shared translations cover every canonical spot and are reused by
+        // both the planner and the dedicated spots page.
+        const shared = window.getFushimiSpotTranslation?.(spot, field, language);
+        if (shared) return String(shared);
         return "";
     }
 
@@ -1029,7 +1050,7 @@
         } else if (language === "ko") {
             spotResultCount.textContent = `${count}곳 검색됨`;
         } else {
-            spotResultCount.textContent = `${count}件のスポット`;
+            spotResultCount.textContent = plannerTextWithValues("spotCountFound", { count }, `${count}件のスポット`);
         }
     }
 
@@ -1057,7 +1078,7 @@
             return;
         }
 
-        plannerSheetCount.textContent = `${count}か所選択中`;
+        plannerSheetCount.textContent = plannerTextWithValues("spotCountSelected", { count }, `${count}か所選択中`);
     }
 
     function setPlannerSheetState(state) {
@@ -1268,7 +1289,7 @@
         const url = getGoogleFormURL();
 
         if (!url) {
-            alert("GoogleフォームのURLを取得できませんでした。");
+            alert(plannerText("alertGoogleFormUrl", "GoogleフォームのURLを取得できませんでした。"));
             return false;
         }
 
@@ -1615,29 +1636,23 @@
                 )
             );
 
-        if (
-            value < 60
-        ) {
-            return `${value}分`;
+        const language = getCurrentLanguage();
+        const hours = Math.floor(value / 60);
+        const remaining = value % 60;
+        if (language === "en") {
+            if (value < 60) return `${value} min`;
+            return remaining === 0 ? `${hours} hr` : `${hours} hr ${remaining} min`;
         }
-
-        const hours =
-            Math.floor(
-                value / 60
-            );
-
-        const remaining =
-            value % 60;
-
-        if (
-            remaining === 0
-        ) {
-            return `${hours}時間`;
+        if (language === "zh") {
+            if (value < 60) return `${value}分钟`;
+            return remaining === 0 ? `${hours}小时` : `${hours}小时${remaining}分钟`;
         }
-
-        return (
-            `${hours}時間${remaining}分`
-        );
+        if (language === "ko") {
+            if (value < 60) return `${value}분`;
+            return remaining === 0 ? `${hours}시간` : `${hours}시간 ${remaining}분`;
+        }
+        if (value < 60) return `${value}分`;
+        return remaining === 0 ? `${hours}時間` : `${hours}時間${remaining}分`;
     }
 
     // ============================================================
@@ -5022,7 +5037,7 @@
                 // the search tap, before network awaits consume user activation.
                 let sensorResult = { granted: false, reason: "unavailable" };
                 if (window.FushimiPDR?.requestPermission) {
-                    setSensorStatus("歩行・方角センサーの利用許可を確認しています…");
+                    setSensorStatus(plannerText("navSensorPermissionChecking", "歩行・方角センサーの利用許可を確認しています…"));
                     try { sensorResult = await window.FushimiPDR.requestPermission(); }
                     catch (sensorError) { console.warn("センサー許可を取得できませんでした:", sensorError); }
                 }
@@ -5037,9 +5052,9 @@
                 if (routeCreated) {
                     if (sensorResult?.granted) {
                         startPdrTracking();
-                        setSensorStatus("歩行・方角センサー ON · GPSと常時併用中");
+                        setSensorStatus(plannerText("navSensorActiveGps", "歩行・方角センサー ON · GPSと常時併用中"));
                     } else {
-                        setSensorStatus("センサーは利用できないためGPSで案内します");
+                        setSensorStatus(plannerText("navSensorUnavailableGps", "センサーは利用できないためGPSで案内します"));
                     }
                     startNavigation();
                 }
@@ -7683,7 +7698,7 @@
         if (gpsFreshAndAccurate) return;
         const next = advancePdrAlongRoute(currentLocation, stepLength);
         if (!next) {
-            setSensorStatus("参道ルートを検出できません。GPSの回復を待っています");
+            setSensorStatus(plannerText("navSensorRouteNotFound", "参道ルートを検出できません。GPSの回復を待っています"));
             return;
         }
         navigationEstimatedSteps += 1;
@@ -7698,7 +7713,7 @@
         setCurrentLocation(estimated, false);
         updateNavigationByLocation(estimated);
         followNavigationLocation(estimated);
-        setSensorStatus("GPSが不安定なため、歩行・方角センサーで位置を推定中");
+        setSensorStatus(plannerText("navSensorEstimating", "GPSが不安定なため、歩行・方角センサーで位置を推定中"));
     }
 
     function startPdrTracking() {
@@ -7732,7 +7747,7 @@
         navigationLastHeading = null;
         if (navSensorButton) {
             navSensorButton.disabled = !navigationActive;
-            navSensorButton.textContent = "GPSが弱いとき：センサー測位をON";
+            navSensorButton.textContent = plannerText("navSensorEnable", "GPSが弱いとき：センサー測位をON");
             navSensorButton.classList.remove("is-enabled");
         }
     }
@@ -7758,23 +7773,21 @@
 
         if (navTitle) {
 
-            navTitle.textContent =
-                "現在地からルートを開始できます";
+            navTitle.textContent = plannerText("navStartFromCurrent", "現在地からルートを開始できます");
         }
 
         if (navStatus) {
 
-            navStatus.textContent =
-                `全${selectedSpots.length}か所`;
+            navStatus.textContent = plannerTextWithValues("navAllSelectedSpots", { count: selectedSpots.length }, `全${selectedSpots.length}か所`);
         }
 
         setNavMeta(
             [
-                `${selectedSpots.length}スポット`,
+                plannerTextWithValues("navSelectedSpotCount", { count: selectedSpots.length }, `${selectedSpots.length}スポット`),
 
                 currentLocation
-                    ? "現在地あり"
-                    : "現在地を取得してください"
+                    ? plannerText("navCurrentLocationAvailable", "現在地あり")
+                    : plannerText("navGetCurrentLocation", "現在地を取得してください")
             ]
         );
 
@@ -7960,7 +7973,7 @@
         if (routeOptions?.destinationSpot) setSpotAsSingleDestination(routeOptions.destinationSpot);
 
         if (!selectedSpots.length) {
-            alert("まずスポットを1か所以上選択してください。");
+            alert(plannerText("alertSelectAtLeastOne", "まずスポットを1か所以上選択してください。"));
             return false;
         }
 
@@ -8033,7 +8046,7 @@
             return true;
         });
         if (!routeTargets.length) {
-            alert("経由地と到着地を確認してください。");
+            alert(plannerText("alertCheckViaDestination", "経由地と到着地を確認してください。"));
             return false;
         }
 
@@ -8100,7 +8113,7 @@
         }
 
         if (!routePaths.length) {
-            alert("ルートを作成できませんでした。参道データを確認してください。");
+            alert(plannerText("alertRouteCreateFailed", "ルートを作成できませんでした。参道データを確認してください。"));
             return false;
         }
 
@@ -8185,20 +8198,20 @@
 
         if (navStatus) {
             const modeLabel = requestedRouteMode === "recommended"
-                ? "観光おすすめ"
+                ? plannerText("routeModeRecommended", "観光おすすめ")
                 : requestedRouteMode === "via"
-                    ? "経由地指定"
-                    : "最短ルート";
+                    ? plannerText("routeModeVia", "経由地指定")
+                    : plannerText("routeModeShortest", "最短ルート");
             const originLabel = explicitStartSpot
                 ? `${getLocalizedValue(explicitStartSpot.name)}から`
                 : startLocation
-                    ? "現在地から"
-                    : "出発地から";
-            navStatus.textContent = `${originLabel}作成・${modeLabel}`;
+                    ? plannerText("originFromCurrent", "現在地から")
+                    : plannerText("originFromStart", "出発地から");
+            navStatus.textContent = plannerTextWithValues("navRouteCreated", { origin: originLabel, mode: modeLabel }, `${originLabel}作成・${modeLabel}`);
         }
-        if (navTitle) navTitle.textContent = `次の目的地：${getLocalizedValue(routeTargets[0].name)}`;
+        if (navTitle) navTitle.textContent = `${plannerText("navNextDestination", "次の目的地：")}${getLocalizedValue(routeTargets[0].name)}`;
         setNavMeta([
-            `${routeTargets.length}スポット`,
+            plannerTextWithValues("navSelectedSpotCount", { count: routeTargets.length }, `${routeTargets.length}スポット`),
             `${routeDistance.toFixed(2)} km`,
             formatTime(walkingMinutes)
         ]);
@@ -8231,12 +8244,12 @@
 
     function startNavigation() {
         if (selectedSpots.length === 0) {
-            alert("先にスポットを選択してルートを作成してください。");
+            alert(plannerText("alertChooseSpotBeforeRoute", "先にスポットを選択してルートを作成してください。"));
             return;
         }
         if (navigationActive) return;
         if (!navigator.geolocation && !currentLocation) {
-            alert("現在地を取得できません。位置情報を許可するか、先に現在地を取得してください。");
+            alert(plannerText("alertLocationPermission", "現在地を取得できません。位置情報を許可するか、先に現在地を取得してください。"));
             return;
         }
 
@@ -8249,9 +8262,9 @@
         setPlannerSheetState("collapsed");
         setNavigationModeClass(true);
         showNavCard();
-        if (navStatus) navStatus.textContent = "ナビ中";
+        if (navStatus) navStatus.textContent = plannerText("navActive", "ナビ中");
         if (navStartButton) {
-            navStartButton.textContent = "ナビゲーション中";
+            navStartButton.textContent = plannerText("navButtonStarting", "ナビゲーション中");
             navStartButton.disabled = true;
             navStartButton.style.opacity = ".65";
         }
@@ -8259,9 +8272,9 @@
         if (navSensorButton) navSensorButton.disabled = false;
         if (navFollowButton) navFollowButton.hidden = true;
         if (navManeuver) navManeuver.dataset.direction = "straight";
-        if (navManeuverText) navManeuverText.textContent = "参道に沿って進んでください";
+        if (navManeuverText) navManeuverText.textContent = plannerText("navFollowPath", "参道に沿って進んでください");
         if (navManeuverIcon) navManeuverIcon.textContent = "↑";
-        setSensorStatus(window.FushimiPDR?.isActive?.() ? "歩行・方角センサー ON · GPSと常時併用中" : "GPSで現在地を確認しています");
+        setSensorStatus(window.FushimiPDR?.isActive?.() ? plannerText("navSensorActiveGps", "歩行・方角センサー ON · GPSと常時併用中") : plannerText("navGpsMeasuringFollow", "GPSで現在地を確認しています"));
 
         if (currentLocation) followNavigationLocation(currentLocation, true);
 
@@ -8281,14 +8294,14 @@
                         navigationEstimatedSteps = 0;
                         navigationPdrProgressMeters = null;
                         if (window.FushimiPDR?.isActive?.()) {
-                            setSensorStatus("GPS測位中 · センサーは位置補助として待機中");
+                            setSensorStatus(plannerText("navGpsMeasuringSensorWait", "GPS測位中 · センサーは位置補助として待機中"));
                         } else {
-                            setSensorStatus("GPS測位中 · 現在地を自動追従しています");
+                            setSensorStatus(plannerText("navGpsMeasuringFollow", "GPS測位中 · 現在地を自動追従しています"));
                         }
                     } else if (navigationSensorEnabled) {
-                        setSensorStatus("GPS精度が低下中 · センサーで補助します");
+                        setSensorStatus(plannerText("navGpsLowSensorAssist", "GPS精度が低下中 · センサーで補助します"));
                     } else {
-                        setSensorStatus(`GPS精度が低下しています（約${Math.round(value.accuracy)}m）`);
+                        setSensorStatus(plannerTextWithValues("navGpsLow", { meters: Math.round(value.accuracy) }, `GPS精度が低下しています（約${Math.round(value.accuracy)}m）`));
                     }
                     const keepSensorEstimate = value.accuracy > 35 && navigationSensorEnabled && currentLocation?.source === "sensor";
                     if (!keepSensorEstimate) {
@@ -8300,10 +8313,10 @@
                 function (error) {
                     console.warn("ナビ位置情報エラー:", error);
                     if (navigationSensorEnabled && window.FushimiPDR?.isActive?.()) {
-                        setSensorStatus("GPSを取得できません。歩行センサーによる推定を試みています");
+                        setSensorStatus(plannerText("navGpsSensorEstimate", "GPSを取得できません。歩行センサーによる推定を試みています"));
                     } else {
-                        setSensorStatus("GPS位置情報を取得できません。センサー測位を有効にできます");
-                        if (navStatus) navStatus.textContent = "現在地を取得できません";
+                        setSensorStatus(plannerText("navGpsUnavailableSensor", "GPS位置情報を取得できません。センサー測位を有効にできます"));
+                        if (navStatus) navStatus.textContent = plannerText("navGetCurrentLocation", "現在地を取得してください");
                     }
                 },
                 { enableHighAccuracy: true, timeout: 12000, maximumAge: 2500 }
@@ -8354,7 +8367,7 @@
         if (navStartButton) {
             navStartButton.disabled = false;
             navStartButton.style.opacity = "";
-            navStartButton.textContent = "現在地からナビ開始";
+            navStartButton.textContent = plannerText("navButtonStart", "現在地からナビ開始");
         }
 
         if (navStopButton) {
@@ -8362,11 +8375,11 @@
         }
 
         if (navStatus) {
-            navStatus.textContent = "ナビ終了";
+            navStatus.textContent = plannerText("navStopped", "ナビ終了");
         }
 
         if (navTitle) {
-            navTitle.textContent = "ナビゲーションを終了しました";
+            navTitle.textContent = plannerText("navStoppedTitle", "ナビゲーションを終了しました");
         }
 
         if (navMeta) {
@@ -8383,7 +8396,7 @@
         }
 
         if (walkTime) {
-            walkTime.textContent = "0分";
+            walkTime.textContent = formatTime(0);
         }
 
         if (typeof map?.invalidateSize === "function") {
@@ -8422,17 +8435,15 @@
         if (navTitle) {
 
             navTitle.textContent =
-                `次の目的地：${getLocalizedValue(
-                    leg.to.name
-                )}`;
+                `${plannerText("navNextDestination", "次の目的地：")}${getLocalizedValue(leg.to.name)}`;
         }
 
         if (navStatus) {
 
             navStatus.textContent =
                 navigationActive
-                    ? "ナビ中"
-                    : `次 ${navigationLegIndex + 1}/${navigationLegs.length}`;
+                    ? plannerText("navActive", "ナビ中")
+                    : `${plannerText("navNext", "次")} ${navigationLegIndex + 1}/${navigationLegs.length}`;
         }
 
         const legDistance = calculateRoutePathsDistance(leg.paths || [leg.coordinates]);
@@ -8444,9 +8455,9 @@
                 80
             );
 
-        if (navManeuverText) navManeuverText.textContent = "参道に沿って進んでください";
+        if (navManeuverText) navManeuverText.textContent = plannerText("navFollowPath", "参道に沿って進んでください");
         if (navManeuverIcon) navManeuverIcon.textContent = "↑";
-        if (navManeuverDistance) navManeuverDistance.textContent = `次の目的地まで ${Math.round(legDistance * 1000)} m`;
+        if (navManeuverDistance) navManeuverDistance.textContent = plannerTextWithValues("navNextDestinationDistance", { meters: Math.round(legDistance * 1000) }, `次の目的地まで ${Math.round(legDistance * 1000)} m`);
         if (navManeuver) navManeuver.dataset.direction = "straight";
 
         setNavMeta(
@@ -8459,14 +8470,14 @@
 
                 leg.source ===
                     "routes.json"
-                    ? "参道・山道"
+                    ? plannerText("routeSourceShrine", "参道・山道")
 
                     : leg.source ===
                         "HYBRID"
 
-                        ? "道路＋参道"
+                        ? plannerText("routeSourceHybrid", "道路＋参道")
 
-                        : "一般道路"
+                        : plannerText("routeSourceRoad", "一般道路")
             ]
         );
     }
@@ -8580,52 +8591,46 @@
             );
 
         if (navTitle) {
-
             navTitle.textContent =
-                `次の目的地：${getLocalizedValue(
-                    leg.to.name
-                )}`;
+                `${plannerText("navNextDestination", "次の目的地：")}${getLocalizedValue(leg.to.name)}`;
         }
 
         if (navStatus) {
 
-            navStatus.textContent =
-                `ナビ中 · 残り ${Math.round(
-                    remainingMeters
-                )} m`;
+            navStatus.textContent = plannerTextWithValues("navRemaining", { meters: Math.round(remainingMeters) }, `ナビ中 · 残り ${Math.round(remainingMeters)} m`);
         }
 
         const remainingMinutes = Math.ceil(remainingMeters / 80);
         const arrivalAt = new Date(Date.now() + remainingMinutes * 60000);
         const arrivalLabel = arrivalAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
         const nextTurn = getNextTurnInstruction(location, leg);
-        let maneuverText = "参道に沿って進んでください";
+        let maneuverText = plannerText("navFollowPath", "参道に沿って進んでください");
         let maneuverIcon = "↑";
         let maneuverDirection = "straight";
-        let maneuverDistance = `目的地まで ${Math.round(remainingMeters)} m`;
+        let maneuverDistance = plannerTextWithValues("navDestinationDistance", { meters: Math.round(remainingMeters) }, `目的地まで ${Math.round(remainingMeters)} m`);
 
         if (remainingMeters <= 25) {
-            maneuverText = "まもなく次の目的地です";
+            maneuverText = plannerText("navNextStopSoon", "まもなく次の目的地です");
             maneuverIcon = "◎";
             maneuverDirection = "arrived";
-            maneuverDistance = `目的地まで ${Math.round(remainingMeters)} m`;
+            maneuverDistance = plannerTextWithValues("navDestinationDistance", { meters: Math.round(remainingMeters) }, `目的地まで ${Math.round(remainingMeters)} m`);
         } else if (nextTurn) {
-            maneuverText = `約${nextTurn.distance} m先を${nextTurn.direction === "right" ? "右" : "左"}へ`;
+            maneuverText = plannerTextWithValues(nextTurn.direction === "right" ? "navTurnRight" : "navTurnLeft", { meters: nextTurn.distance }, `約${nextTurn.distance} m先を${nextTurn.direction === "right" ? "右" : "左"}へ`);
             maneuverIcon = nextTurn.icon;
             maneuverDirection = nextTurn.direction;
-            maneuverDistance = `曲がるまで ${nextTurn.distance} m · 目的地まで ${Math.round(remainingMeters)} m`;
+            maneuverDistance = plannerTextWithValues("navTurnDistance", { turnMeters: nextTurn.distance, meters: Math.round(remainingMeters) }, `曲がるまで ${nextTurn.distance} m · 目的地まで ${Math.round(remainingMeters)} m`);
         }
 
         if (navManeuverText) navManeuverText.textContent = maneuverText;
         if (navManeuverIcon) navManeuverIcon.textContent = maneuverIcon;
-        if (navManeuverDistance) navManeuverDistance.textContent = `${maneuverDistance} · 約${remainingMinutes}分`;
+        if (navManeuverDistance) navManeuverDistance.textContent = `${maneuverDistance} · ${plannerTextWithValues("navApproxMinutes", { minutes: remainingMinutes }, `約${remainingMinutes}分`)}`;
         if (navManeuver) navManeuver.dataset.direction = maneuverDirection;
 
-        if (navStatus) navStatus.textContent = `ナビ中 · 残り ${Math.round(remainingMeters)} m · 到着 ${arrivalLabel}`;
+        if (navStatus) navStatus.textContent = plannerTextWithValues("navRemainingArrival", { meters: Math.round(remainingMeters), time: arrivalLabel }, `ナビ中 · 残り ${Math.round(remainingMeters)} m · 到着 ${arrivalLabel}`);
         setNavMeta([
             `${Math.round(remainingMeters)} m`,
             `約${formatTime(remainingMinutes)}`,
-            `到着 ${arrivalLabel}`
+            plannerTextWithValues("navArriveAt", { time: arrivalLabel }, `到着 ${arrivalLabel}`)
         ]);
 
         const arrivalThreshold = location.source === "sensor" ? 18 : 35;
@@ -8704,14 +8709,12 @@
 
         if (navStatus) {
 
-            navStatus.textContent =
-                "到着";
+            navStatus.textContent = plannerText("navArrived", "到着");
         }
 
         if (navTitle) {
 
-            navTitle.textContent =
-                "ルート完了";
+            navTitle.textContent = plannerText("navCompleted", "ルート完了");
         }
 
         if (navArrival) {
@@ -8724,20 +8727,11 @@
             ) {
 
                 navArrival.innerHTML = `
-
-                    到着しました！<br>
-
-                    旅の感想をアンケートで教えてください。
-
+                    ${plannerText("navArrivalMessage", "到着しました！")}<br>
+                    ${plannerText("navSurveyPrompt", "旅の感想をアンケートで教えてください。")}
                     <br>
-
-                    <button
-                        type="button"
-                        class="planner-v11-button primary"
-                        id="plannerV11SurveyButton"
-                        style="margin-top:8px;"
-                    >
-                        アンケートへ
+                    <button type="button" class="planner-v11-button primary" id="plannerV11SurveyButton" style="margin-top:8px;">
+                        ${plannerText("navSurveyButton", "アンケートへ")}
                     </button>
                 `;
 
@@ -8760,7 +8754,7 @@
             } else {
 
                 navArrival.textContent =
-                    "到着しました！ GoogleフォームのURLを設定すると、ここからアンケートへ進めます。";
+                    plannerText("navSurveyNotConfigured", "到着しました！ GoogleフォームのURLを設定すると、ここからアンケートへ進めます。");
             }
         }
 
@@ -8773,7 +8767,7 @@
                 "";
 
             navStartButton.textContent =
-                "もう一度ナビ開始";
+                plannerText("navRestart", "もう一度ナビ開始");
         }
     }
 
@@ -8809,24 +8803,24 @@
     if (navSensorButton) {
         navSensorButton.addEventListener("click", async function () {
             if (!navigationActive) {
-                setSensorStatus("センサー測位はナビ開始後に有効化できます");
+                setSensorStatus(plannerText("navSensorAfterStart", "センサー測位はナビ開始後に有効化できます"));
                 return;
             }
             if (!window.FushimiPDR?.requestPermission) {
-                setSensorStatus("このブラウザではセンサー測位を利用できません");
+                setSensorStatus(plannerText("navSensorUnsupported", "このブラウザではセンサー測位を利用できません"));
                 return;
             }
             navSensorButton.disabled = true;
-            setSensorStatus("センサーの利用許可を確認しています…");
+            setSensorStatus(plannerText("navSensorPermissionChecking", "センサーの利用許可を確認しています…"));
             const result = await window.FushimiPDR.requestPermission();
             if (result?.granted) {
                 startPdrTracking();
-                navSensorButton.textContent = "センサー測位 ON · 補助中";
+                navSensorButton.textContent = plannerText("navSensorEnableActive", "センサー測位 ON · 補助中");
                 navSensorButton.classList.add("is-enabled");
-                setSensorStatus("センサー測位 ON。端末を歩く向きに持ってください。GPSが弱い場所で歩行・方角を使って位置を補助します");
+                setSensorStatus(plannerText("navSensorReady", "センサー測位 ON。端末を歩く向きに持ってください。GPSが弱い場所で歩行・方角を使って位置を補助します"));
             } else {
                 navSensorButton.disabled = false;
-                setSensorStatus("許可されなかったためGPSで案内します");
+                setSensorStatus(plannerText("navSensorPermissionDenied", "許可されなかったためGPSで案内します"));
             }
         });
     }
@@ -8947,7 +8941,7 @@
         }
 
         if (value.source === "sensor") {
-            setSensorStatus("センサー推定位置 · GPSの回復待ち");
+            setSensorStatus(plannerText("navEstimatedLocation", "センサー推定位置 · GPSの回復待ち"));
         }
         if (!navigationActive) updateNavPanelForRoute();
     }
@@ -8989,10 +8983,7 @@
                         error
                     );
 
-                    alert(
-                        "現在地を取得できませんでした。\n" +
-                        "ブラウザの位置情報許可を確認してください。"
-                    );
+                    alert(plannerText("alertLocationPermissionShort", "現在地を取得できませんでした。ブラウザの位置情報許可を確認してください。"));
                 }
             }
         );
@@ -9148,7 +9139,7 @@
                 }
 
                 if (walkTime) {
-                    walkTime.textContent = "0分";
+                    walkTime.textContent = formatTime(0);
                 }
 
                 markerMap.forEach(function (marker, id) {

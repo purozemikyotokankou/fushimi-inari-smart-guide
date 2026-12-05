@@ -69,6 +69,14 @@
     let terrainInitialIdleSeen = false;
     const TERRAIN_FIRST_FRAME_TIMEOUT_MS = 24000;
 
+    function mapText(key, fallback) {
+        try {
+            const translated = typeof window.t === "function" ? window.t(key) : "";
+            if (translated && translated !== key) return translated;
+        } catch (_) {}
+        return fallback;
+    }
+
     const status = () => document.getElementById("maplibreStatus");
     const statusText = () => document.getElementById("maplibreStatusText");
     const retryButton = () => document.getElementById("maplibreRetry");
@@ -109,7 +117,7 @@
         }
         if (statusText()) statusText().textContent = message;
         if (retryButton()) retryButton().hidden = !canRetry;
-        node.setAttribute("aria-label", message || "伏見稲荷の地図を読み込んでいます");
+        node.setAttribute("aria-label", message || mapText("mapStatusLoading", "伏見稲荷の地図を読み込んでいます"));
         node.classList.remove("is-leaving");
         node.hidden = false;
         node.classList.toggle("is-error", !!canRetry);
@@ -1435,7 +1443,7 @@
         console.warn("[Fushimi Map] Fixed 3D terrain could not be enabled:", error);
         // DEMが使えない場合だけ、傾斜カメラのベースマップへフォールバックする。
         setMapSurfaceReady(true);
-        showStatus("地形データを読み込めませんでした。地図は表示しています。通信環境を確認して再読み込みしてください。", true);
+        showStatus(mapText("mapStatusTerrainError", "地形データを読み込めませんでした。地図は表示しています。通信環境を確認して再読み込みしてください。"), true);
     }
 
     function enableFixedTerrain() {
@@ -1729,24 +1737,24 @@
                 terrainReadyPollTimer = 0;
                 setMapSurfaceReady(false);
                 resetMapLoadProgress();
-                showStatus("地図を再読み込みしています…", false);
+                showStatus(mapText("mapStatusReloading", "地図を再読み込みしています…"), false);
                 if (loadTimeoutId) window.clearTimeout(loadTimeoutId);
                 mapLibreMap.setStyle(STYLE_URL);
                 loadTimeoutId = window.setTimeout(function () {
-                    if (!loaded) showStatus("地図を読み込めません。通信環境を確認してください。", true);
+                    if (!loaded) showStatus(mapText("mapStatusRetry", "地図を読み込めません。通信環境を確認してください。"), true);
                 }, 18000);
             });
         }
 
         if (!window.maplibregl || typeof window.maplibregl.Map !== "function") {
-            showStatus("地図を起動できませんでした。通信環境を確認して再読み込みしてください。", true);
+            showStatus(mapText("mapStatusInitError", "地図を起動できませんでした。通信環境を確認して再読み込みしてください。"), true);
             return null;
         }
 
         try {
             setMapSurfaceReady(false);
             resetMapLoadProgress();
-            showStatus("地図を準備しています…", false);
+            showStatus(mapText("mapStatusLoading", "地図を準備しています…"), false);
             if (loadTimeoutId) window.clearTimeout(loadTimeoutId);
             mapLibreMap = new window.maplibregl.Map({
                 container,
@@ -1796,7 +1804,7 @@
                 if (loadTimeoutId) window.clearTimeout(loadTimeoutId);
                 loadTimeoutId = 0;
                 container.classList.add("is-maplibre-loaded");
-                showStatus("地図を仕上げています…", false);
+                showStatus(mapText("mapStatusFinishing", "地図を仕上げています…"), false);
                 add3DBuildings();
                 addMarkerProjectionReferenceLayer();
                 // スタイル再読込後もドラッグ移動・ズームを必ず有効化する。
@@ -1824,7 +1832,7 @@
                 console.warn("[Fushimi Map Test] MapLibre error:", message || event);
             });
             loadTimeoutId = window.setTimeout(function () {
-                if (!loaded) showStatus("地図を読み込めません。通信環境を確認して再読み込みしてください。", true);
+                if (!loaded) showStatus(mapText("mapStatusRetry", "地図を読み込めません。通信環境を確認して再読み込みしてください。"), true);
             }, 18000);
 
             const mapRoot = document.getElementById("map");
@@ -1855,7 +1863,7 @@
             return mapLibreMap;
         } catch (error) {
             console.error("[Fushimi Map Test] MapLibre initialization failed:", error);
-            showStatus("このブラウザでは新しい地図を起動できませんでした。WebGL対応ブラウザか通信環境を確認して再読み込みしてください。", true);
+            showStatus(mapText("mapStatusWebglError", "このブラウザでは新しい地図を起動できませんでした。WebGL対応ブラウザか通信環境を確認して再読み込みしてください。"), true);
             return null;
         }
     }

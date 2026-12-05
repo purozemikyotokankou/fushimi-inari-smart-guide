@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fushimi Inari Smart Guide - スポット</title>
+<title data-i18n="spotsPageTitle">Fushimi Inari Smart Guide - スポット</title>
 
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
@@ -774,16 +774,14 @@ body.spots-page > main {
     <!-- 01 INTRO -->
     <section class="spots-intro">
         <div class="spots-intro-inner">
-            <p class="spots-eyebrow">DISCOVER FUSHIMI INARI</p>
+            <p class="spots-eyebrow" data-i18n="discoverSpotsEyebrow">DISCOVER FUSHIMI INARI</p>
 
-            <h1>
-                <span>スポット</span>を、<br>
-                もっと自由に。
+            <h1 data-i18n="spotsHeroTitle">
+                スポットを、もっと自由に。
             </h1>
 
-            <p class="spots-intro-copy">
-                気になる場所を見つける。地図で位置を確認する。<br>
-                伏見稲荷の一歩先を、スマートに探してみよう。
+            <p class="spots-intro-copy" data-i18n="spotsHeroDescription">
+                気になる場所を見つける。地図で位置を確認する。伏見稲荷の一歩先を、スマートに探してみよう。
             </p>
         </div>
     </section>
@@ -801,12 +799,12 @@ body.spots-page > main {
                     autocomplete="off"
                 >
 
-                <button id="searchButton" type="button" aria-label="検索">
+                <button id="searchButton" type="button" aria-label="検索" data-i18n-aria-label="mapSearchLabel">
                     🔍
                 </button>
             </div>
 
-            <p class="spots-category-label">CATEGORY</p>
+            <p class="spots-category-label" data-i18n="categoryEyebrow">CATEGORY</p>
 
             <div class="category">
 
@@ -846,6 +844,12 @@ body.spots-page > main {
                     data-i18n="transport"
                 >交通</button>
 
+                <button
+                    type="button"
+                    data-category="買う"
+                    data-i18n="shopping"
+                >買う</button>
+
             </div>
         </div>
     </section>
@@ -854,16 +858,14 @@ body.spots-page > main {
     <section class="spots-map-section">
 
         <div class="spots-map-heading">
-            <p class="spots-eyebrow">MAP &amp; LIST</p>
+            <p class="spots-eyebrow" data-i18n="mapListEyebrow">MAP &amp; LIST</p>
 
-            <h2>
-                行きたい場所を、<br>
-                すぐ見つける。
+            <h2 data-i18n="spotsFeatureTitle">
+                行きたい場所を、すぐ見つける。
             </h2>
 
-            <p>
-                一覧から選んでも、地図から選んでもOK。<br>
-                気になるスポットを選んで詳しい情報を確認できます。
+            <p data-i18n="spotsFeatureDescription">
+                一覧から選んでも、地図から選んでもOK。気になるスポットを選んで詳しい情報を確認できます。
             </p>
         </div>
 
@@ -888,6 +890,10 @@ body.spots-page > main {
                         id="locationButton"
                         class="location-btn"
                         type="button"
+                        aria-label="現在地を表示"
+                        title="現在地を表示"
+                        data-i18n-aria-label="showCurrentLocation"
+                        data-i18n-title="showCurrentLocation"
                     >
                         📍
                         <span data-i18n="currentLocation">現在地</span>
@@ -904,13 +910,13 @@ body.spots-page > main {
         <div id="spotDetail">
 
             <div class="spot-detail-empty">
-                <p class="spots-eyebrow">SELECT A SPOT</p>
+                <p class="spots-eyebrow" data-i18n="selectSpotEyebrow">SELECT A SPOT</p>
 
                 <h2 data-i18n="selectSpot">
                     スポットを選択してください
                 </h2>
 
-                <p data-i18n="noSelectedSpots">
+                <p data-i18n="selectFromMapOrList">
                     地図または一覧から選択してください。
                 </p>
             </div>
@@ -926,8 +932,9 @@ body.spots-page > main {
 </footer>
 
 <script src="https://unpkg.com/leaflet/dist/leaflet.js" defer></script>
-<script src="js/language.js" defer></script>
-<script src="js/spots.js?v=196-attribution" defer></script>
+<script src="js/language.js?v=224-i18n" defer></script>
+<script src="js/spot-translations.js?v=224-i18n" defer></script>
+<script src="js/spots.js?v=224-i18n" defer></script>
 
 
     <script>
