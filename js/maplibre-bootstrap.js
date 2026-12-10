@@ -78,7 +78,7 @@
                 "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
                 "js/language.js?v=224-i18n",
                 "js/spot-translations.js?v=224-i18n",
-                "js/map-engine-maplibre.js?v=224-i18n",
+                "js/map-engine-maplibre.js?v=226-touch-gesture-compass",
                 "js/navigation-pdr.js?v=212-cluster-hidden",
                 "js/planner.js?v=224-i18n",
                 "js/planner-weather.js?v=138",

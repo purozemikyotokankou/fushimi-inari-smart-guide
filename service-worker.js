@@ -1,9 +1,9 @@
-/* Fushimi Inari Smart Guide — offline support (v224 multilingual UI and spot translations) */
+/* Fushimi Inari Smart Guide — offline support (v226 gesture-controlled 2D/3D map and compass) */
 'use strict';
 
-const CACHE_NAME = 'fushimi-smart-guide-v224';
+const CACHE_NAME = 'fushimi-smart-guide-v226';
 const CACHE_PREFIX = 'fushimi-smart-guide-';
-const WORKER_VERSION = 224;
+const WORKER_VERSION = 226;
 const VIDEO_PATH = '/videos/fushimi.mp4';
 const CDN_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
@@ -66,9 +66,9 @@ async function preloadVideoLast(client) {
 }
 
 const PRELOAD_CORE = [
-  './index.html', './home.html', './planner.html',
+  './index.html', './home.html', './planner.html', './spot-manager.html',
   './css/style.css', './css/planner.css',
-  './js/language.js', './js/spot-translations.js', './js/home-ui.js', './js/home-boot.js',
+  './js/language.js', './js/home-ui.js', './js/home-boot.js',
   './js/planner.js', './js/map-engine-maplibre.js', './js/maplibre-bootstrap.js', './js/maplibre-bootstrap-legacy.js', './js/spots.js', './js/navigation-pdr.js', './js/planner-weather.js', './js/planner-ambient-light.js',
   './js/liquid-cursor.js', './js/app-boot.js',
   './service-worker.js',
