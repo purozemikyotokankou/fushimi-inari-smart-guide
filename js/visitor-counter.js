@@ -4,19 +4,26 @@
   const code = String(cfg.goatCounterCode || '').trim();
   const output = document.querySelectorAll('[data-visitor-count]');
   if (!code) { output.forEach(el => el.textContent = '設定後に表示'); return; }
+
+  const endpoint = 'https://' + code + '.goatcounter.com';
   const script = document.createElement('script');
   script.async = true;
-  script.src = 'https://' + encodeURIComponent(code) + '. goatcounter.com/count.js'.replace(' ', '');
-  script.dataset.goatcounter = 'https://' + code + '.goatcounter.com/count';
+  // GoatCounter公式のcount.js配信元。集計先はdata-goatcounterで指定する。
+  script.src = 'https://gc.zgo.at/count.js';
+  script.dataset.goatcounter = endpoint + '/count';
   script.onload = async () => {
     try {
-      const res = await fetch('https://' + code + '.goatcounter.com/counter/' + encodeURIComponent(location.pathname) + '.json');
+      // TOTALはページ単位ではなく、サイト全体の合計。
+      const res = await fetch(endpoint + '/counter/TOTAL.json', { credentials: 'omit' });
       if (!res.ok) throw new Error('counter unavailable');
       const data = await res.json();
-      const count = Number(data.count ?? data.count_unique ?? data.count_total);
+      const raw = data.count ?? data.count_unique ?? data.count_total;
+      const count = typeof raw === 'number' ? raw : Number(String(raw ?? '').replace(/,/g, ''));
       output.forEach(el => el.textContent = Number.isFinite(count) ? count.toLocaleString() : '集計中');
-    } catch (_) { output.forEach(el => el.textContent = '集計中'); }
+    } catch (_) {
+      output.forEach(el => el.textContent = '集計中');
+    }
   };
-  script.onerror = () => output.forEach(el => el.textContent = '集計中');
+  script.onerror = () => output.forEach(el => el.textContent = '読み込み失敗');
   document.head.appendChild(script);
 })();
