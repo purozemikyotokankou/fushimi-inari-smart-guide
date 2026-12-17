@@ -335,5 +335,27 @@
         "time": "-",
         "image": "syougoinn.jpg",
         "url": "https://shogoin.co.jp/shop/"
+    },
+    {
+        "id": 37,
+        "name": "芋ぴっぴ。伏見稲荷店",
+        "category": "飲食店",
+        "lat": 34.967859662313295,
+        "lng": 135.7697449124442,
+        "description": "1mm絹糸の紫芋とアイスが人気です",
+        "time": "-",
+        "image": "imopippi.jpg",
+        "url": "https://www.instagram.com/imo_pi_pi_inari/"
+    },
+    {
+        "id": 38,
+        "name": "おせんの里 松屋",
+        "category": "買う",
+        "lat": 34.96809925474323,
+        "lng": 135.76979828467296,
+        "description": "きつねアイスやきつねせんべいが人気です",
+        "time": "-",
+        "image": "osennosato-matuya.jpg",
+        "url": "https://www.k-matsuya.jp/"
     }
 ]
