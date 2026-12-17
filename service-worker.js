@@ -1,11 +1,11 @@
-/* Fushimi Inari Smart Guide — offline support (v241 admin rental category and map icons) */
+/* Fushimi Inari Smart Guide — offline support (v242 direct category image icons) */
 'use strict';
 
-const CACHE_NAME = 'fushimi-smart-guide-v241';
+const CACHE_NAME = 'fushimi-smart-guide-v242';
 const CACHE_PREFIX = 'fushimi-smart-guide-';
-const WORKER_VERSION = '241';
+const WORKER_VERSION = '242';
 const VIDEO_PATH = '/videos/fushimi.mp4';
-const V241_ASSETS = ['settings.html','planner.html','spots.html','spot-manager.html','sando-editor.html','js/language.js','js/analytics-config.js','js/visitor-counter.js','js/route-feedback.js','js/admin-auth.js','js/settings.js','js/planner.js','js/spots.js','js/maplibre-bootstrap.js','js/maplibre-bootstrap-legacy.js','images/icons/category-rental.svg','css/planner.css'];
+const V242_ASSETS = ['settings.html','planner.html','spots.html','spot-manager.html','sando-editor.html','js/language.js','js/analytics-config.js','js/visitor-counter.js','js/route-feedback.js','js/admin-auth.js','js/settings.js','js/planner.js','js/spots.js','js/maplibre-bootstrap.js','js/maplibre-bootstrap-legacy.js','images/icons/category-all.svg','images/icons/category-back.svg','images/icons/category-buy.svg','images/icons/category-facilities.svg','images/icons/category-food-shop.svg','images/icons/category-food.svg','images/icons/category-rental.svg','images/icons/category-sightseeing.svg','images/icons/category-transport.svg','css/planner.css'];
 const CDN_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
@@ -26,7 +26,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(V241_ASSETS.map(path => cache.add(new URL(path, self.registration.scope).toString())));
+    await Promise.allSettled(V242_ASSETS.map(path => cache.add(new URL(path, self.registration.scope).toString())));
     const keys = await caches.keys();
     await Promise.all(keys
       .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)

@@ -7967,3 +7967,35 @@ body.is-navigation-active #plannerV11SensorButton { min-height: 46px !important;
 #plannerCategoryTray .category-glyph-image[style*="category-rental.svg"] {
   background-image: url("../images/icons/category-rental.svg") !important;
 }
+
+
+/* V242: load category icons as real image elements. This intentionally bypasses
+   the legacy CSS mask/background-image rules that could leave empty spans blank. */
+#plannerCategoryTray .category-glyph-real-img {
+  display: block !important;
+  position: relative !important;
+  flex: 0 0 25px !important;
+  width: 25px !important;
+  min-width: 25px !important;
+  max-width: 25px !important;
+  height: 25px !important;
+  min-height: 25px !important;
+  max-height: 25px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  filter: none !important;
+  transform: none;
+  -webkit-mask: none !important;
+  mask: none !important;
+}
+#plannerCategoryTray #plannerCategoryFront [data-category="交通"] .category-glyph-real-img {
+  transform: translateX(2px) !important;
+}
