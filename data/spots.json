@@ -357,5 +357,16 @@
         "time": "-",
         "image": "osennosato-matuya.jpg",
         "url": "https://www.k-matsuya.jp/"
+    },
+    {
+        "id": 39,
+        "name": "着物レンタル Karen京都",
+        "category": "借りる",
+        "lat": 34.96836526593098,
+        "lng": 135.77084026652423,
+        "description": "伏見稲荷大社から徒歩1分の着物・浴衣レンタル店。レースやアンティークなど衣装が豊富で、最短約30分で手ぶら出発が可能。ベテラン着付け師が在籍し、狐のお面などの撮影小物やホテル返却にも対応しています。",
+        "time": "-",
+        "image": "Kimono_Rental_Karen_Kyoto.jpg",
+        "url": "https://www.kyoto-karen.jp/"
     }
 ]
