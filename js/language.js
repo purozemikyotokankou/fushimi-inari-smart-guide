@@ -37,8 +37,8 @@ const translations = {
         // ホーム
         heroTitle: "伏見稲荷をもっと楽しく。",
         heroDescription: "AI観光ルート × GPSマップ × 多言語対応",
-        visitorCountLabel: "サイト訪問数",
-        visitorCountNote: "ページ閲覧数の目安（実人数ではありません）",
+        visitorCountLabel: "サイト閲覧数",
+        visitorCountNote: "サイト全体のページ閲覧数（実人数ではありません）",
         makePlan: "ルートを作る",
 
         menuTitle: "メニュー",
@@ -112,8 +112,8 @@ const translations = {
         // Home
         heroTitle: "Make Your Fushimi Inari Visit More Fun.",
         heroDescription: "AI Tour Routes × GPS Map × Multilingual Support",
-        visitorCountLabel: "Site visits",
-        visitorCountNote: "Approximate page views (not unique people)",
+        visitorCountLabel: "Site page views",
+        visitorCountNote: "Total page views across the site (not unique people)",
         makePlan: "Create Your Route",
 
         menuTitle: "Menu",
@@ -187,8 +187,8 @@ const translations = {
         // 首页
         heroTitle: "让伏见稻荷之旅更加有趣。",
         heroDescription: "AI观光路线 × GPS地图 × 多语言支持",
-        visitorCountLabel: "网站访问量",
-        visitorCountNote: "页面浏览量参考值（并非实际人数）",
+        visitorCountLabel: "网站总浏览量",
+        visitorCountNote: "全站页面浏览量（并非实际人数）",
         makePlan: "创建路线",
 
         menuTitle: "菜单",
@@ -262,8 +262,8 @@ const translations = {
         // 홈
         heroTitle: "후시미이나리 여행을 더욱 즐겁게.",
         heroDescription: "AI 관광 루트 × GPS 지도 × 다국어 지원",
-        visitorCountLabel: "사이트 방문 수",
-        visitorCountNote: "페이지 조회 수 참고값(실제 인원 수가 아닙니다)",
+        visitorCountLabel: "사이트 전체 페이지 조회 수",
+        visitorCountNote: "사이트 전체 페이지 조회 수(실제 인원 수가 아닙니다)",
         makePlan: "루트 만들기",
 
         menuTitle: "메뉴",

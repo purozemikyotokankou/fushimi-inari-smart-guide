@@ -1,29 +1,103 @@
+/* Fushimi Inari Smart Guide — GoatCounter site-wide page-view counter (v238) */
 (() => {
   'use strict';
-  const cfg = window.FUSHIMI_ANALYTICS_CONFIG || {};
-  const code = String(cfg.goatCounterCode || '').trim();
-  const output = document.querySelectorAll('[data-visitor-count]');
-  if (!code) { output.forEach(el => el.textContent = '設定後に表示'); return; }
 
-  const endpoint = 'https://' + code + '.goatcounter.com';
+  const output = document.querySelectorAll('[data-visitor-count]');
+  const show = (message) => output.forEach((element) => {
+    element.textContent = message;
+  });
+
+  const config = window.FUSHIMI_ANALYTICS_CONFIG || {};
+  const siteCode = String(config.goatCounterCode || '').trim();
+  if (!siteCode) {
+    show('設定を確認してください');
+    return;
+  }
+
+  const endpoint = `https://${siteCode}.goatcounter.com`;
+  // A fixed virtual path lets all tracked pages contribute to one site-wide total.
+  // This intentionally groups page views instead of retaining per-page breakdowns.
+  const aggregatePath = '/fushimi-site-total';
+  const maxAttempts = 4;
+  let attempt = 0;
+  let finished = false;
+
+  show('集計データを取得中…');
+
   const script = document.createElement('script');
   script.async = true;
-  // GoatCounter公式のcount.js配信元。集計先はdata-goatcounterで指定する。
   script.src = 'https://gc.zgo.at/count.js';
-  script.dataset.goatcounter = endpoint + '/count';
-  script.onload = async () => {
+  script.dataset.goatcounter = `${endpoint}/count`;
+  script.dataset.goatcounterSettings = JSON.stringify({ path: aggregatePath });
+
+  const finishWithError = (message) => {
+    if (finished) return;
+    finished = true;
+    show(message);
+  };
+
+  const fetchCount = async () => {
+    if (finished) return;
+    attempt += 1;
+
     try {
-      // TOTALはページ単位ではなく、サイト全体の合計。
-      const res = await fetch(endpoint + '/counter/TOTAL.json', { credentials: 'omit' });
-      if (!res.ok) throw new Error('counter unavailable');
-      const data = await res.json();
-      const raw = data.count ?? data.count_unique ?? data.count_total;
-      const count = typeof raw === 'number' ? raw : Number(String(raw ?? '').replace(/,/g, ''));
-      output.forEach(el => el.textContent = Number.isFinite(count) ? count.toLocaleString() : '集計中');
-    } catch (_) {
-      output.forEach(el => el.textContent = '集計中');
+      const currentPath = window.goatcounter?.get_data?.()?.p || aggregatePath;
+      const countUrl = `${endpoint}/counter/${encodeURIComponent(currentPath)}.json`;
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+      let response;
+      try {
+        response = await fetch(countUrl, {
+          method: 'GET',
+          credentials: 'omit',
+          cache: 'no-store',
+          signal: controller.signal
+        });
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+
+      // GoatCounter persists page views in the background. Retry briefly if
+      // this is the first visit and the virtual path has not been created yet.
+      if (response.status === 404 && attempt < maxAttempts) {
+        show('初回集計を反映中…');
+        window.setTimeout(fetchCount, 5000);
+        return;
+      }
+      if (response.status === 403) {
+        finishWithError('カウンター表示許可を確認');
+        return;
+      }
+      if (!response.ok) {
+        finishWithError(`集計を取得できません（HTTP ${response.status}）`);
+        return;
+      }
+
+      const data = await response.json();
+      const count = data.count ?? data.count_unique;
+      if (count === undefined || count === null || String(count).trim() === '') {
+        finishWithError('集計データがありません');
+        return;
+      }
+      finished = true;
+      show(typeof count === 'number' ? count.toLocaleString() : String(count));
+    } catch (error) {
+      if (attempt < maxAttempts) {
+        show('集計データを再取得中…');
+        window.setTimeout(fetchCount, 4000);
+        return;
+      }
+      const message = error?.name === 'AbortError'
+        ? '集計サーバーの応答がありません'
+        : '通信できません（通信制限を確認）';
+      finishWithError(message);
     }
   };
-  script.onerror = () => output.forEach(el => el.textContent = '読み込み失敗');
+
+  script.onload = () => {
+    // Let GoatCounter finish setting up its page-view request first.
+    window.setTimeout(fetchCount, 1200);
+  };
+  script.onerror = () => finishWithError('カウンターの読み込みに失敗');
   document.head.appendChild(script);
 })();
