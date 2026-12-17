@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title data-i18n="appTitle">Fushimi Inari Smart Guide</title>
+    <title>Fushimi Inari Smart Guide</title>
 
     <link rel="stylesheet" href="css/style.css">
 
@@ -591,14 +591,14 @@
     </div>
 
     <script src="js/liquid-cursor.js?v=94" defer></script>
-    <script src="js/language.js?v=224-i18n" defer></script>
+    <script src="js/language.js?v=140" defer></script>
     <script src="js/app-boot.js?v=144" defer></script>
 
     <script>
     (() => {
         'use strict';
 
-        const VERSION = '2026-12-05-v6';
+        const VERSION = '2026-12-17-v6';
         const CONSENT_KEY = 'fushimi_smart_guide_consent_version';
 
         const TEXT = {
@@ -613,6 +613,9 @@
                     '歩きスマホを避け、周囲の歩行者や車両に十分注意してください。',
                     '現在地機能を利用する場合、端末の位置情報を利用します。位置情報の精度は端末や周囲の環境によって異なります。',
                     '通信環境や契約によっては通信料が発生する場合があります。',
+                    'アクセス数の集計にはページ閲覧情報を使用します。GPS位置、検索内容、選択したスポット、作成したルートはアクセス解析に送信しません。' ,
+                    'アンケートでは星の評価、表示言語、送信日時のみを保存します。氏名・メールアドレス・位置情報は入力・保存しません。' ,
+                    'アクセス解析サービスではIPアドレス等が一時的に処理される場合があります。' ,
                     '本アプリの利用に関連して生じた事故や損害等について、制作チームは一切の責任を取りません。'
                 ],
                 waiting: 'データを準備しています。しばらくお待ちください。',
@@ -624,7 +627,7 @@
             },
 
             en: {
-                disclaimerPhrase: 'the project team accepts no responsibility or liability.',
+                disclaimerPhrase: 'the project team accepts no responsibility whatsoever.',
                 preparing: 'Preparing the guide data',
                 ready: 'Basic data is ready',
                 title: 'Important Information Before Use',
@@ -634,7 +637,10 @@
                     'Do not use your phone while walking. Watch out for pedestrians and vehicles.',
                     'The current-location feature uses your device location. Accuracy depends on your device and surroundings.',
                     'Mobile data charges may apply depending on your network and service plan.',
-                    'For any accident, injury, loss or damage arising in connection with use of this app, the project team accepts no responsibility or liability.'
+                    'Page-view information is used to count visits. GPS location, searches, selected spots and routes are not sent to analytics.' ,
+                    'The survey stores only a star rating, display language and submission time. No name, email address or location is requested.' ,
+                    'The analytics provider may temporarily process technical data such as IP addresses.' ,
+                    'For accidents or damage arising from use of this app, the project team accepts no responsibility whatsoever.'
                 ],
                 waiting: 'Please wait while the guide data is prepared.',
                 agree: 'Agree and Continue',
@@ -655,7 +661,7 @@
                     '请勿边走边看手机，并注意周围行人和车辆。',
                     '使用当前位置功能时，应用会使用设备的位置信息。定位精度取决于设备和周围环境。',
                     '根据网络环境和通信套餐，使用本应用可能产生通信费用。',
-                    '对于因使用本应用而发生的事故、受伤、损害或其他不利后果，制作团队概不承担任何责任。'
+                    '对于因使用本应用而发生的任何事故或损失，制作团队概不承担任何责任。'
                 ],
                 waiting: '正在准备数据，请稍候。',
                 agree: '同意并开始使用',
@@ -676,7 +682,10 @@
                     '걸으면서 휴대전화를 보지 말고 주변 사람과 차량에 주의해 주세요.',
                     '현재 위치 기능을 사용하면 기기의 위치 정보를 이용합니다. 정확도는 기기와 주변 환경에 따라 달라질 수 있습니다.',
                     '네트워크 환경과 요금제에 따라 데이터 통신 요금이 발생할 수 있습니다.',
-                    '본 앱의 이용과 관련하여 발생한 사고, 부상, 손해 또는 그 밖의 불이익에 대해 제작팀은 어떠한 책임도 지지 않습니다.'
+                    '방문 통계에는 페이지 조회 정보가 사용됩니다. GPS 위치, 검색 내용, 선택한 장소 및 경로는 분석 서비스로 전송하지 않습니다.' ,
+                    '설문에는 별점, 표시 언어 및 제출 시간만 저장됩니다. 이름, 이메일 주소 또는 위치는 수집하지 않습니다.' ,
+                    '분석 서비스는 IP 주소와 같은 기술 정보를 일시적으로 처리할 수 있습니다.' ,
+                    '본 앱의 이용과 관련하여 발생한 사고나 손해에 대해 제작팀은 어떠한 책임도 지지 않습니다.'
                 ],
                 waiting: '데이터 준비가 끝날 때까지 잠시 기다려 주세요.',
                 agree: '동의하고 시작하기',
@@ -808,12 +817,8 @@
                 /* Red bold disclaimer */
 
                 .fsg-disclaimer {
-                    color: #b00020 !important;
-                    font-weight: 900 !important;
-                    font-size: 1.04em !important;
-                    text-decoration: underline;
-                    text-decoration-thickness: 1px;
-                    text-underline-offset: 2px;
+                    color: #c40018 !important;
+                    font-weight: 1000 !important;
                 }
 
                 /* Loading status */

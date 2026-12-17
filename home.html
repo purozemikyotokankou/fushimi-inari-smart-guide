@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#111111">
-    <title data-i18n="appTitle">Fushimi Inari Smart Guide</title>
+    <title>Fushimi Inari Smart Guide</title>
     <link rel="stylesheet" href="css/style.css">
 
     <style>
@@ -1208,7 +1208,7 @@
                     FUSHIMI INARI · SMART GUIDE
                 </p>
 
-                <h1 data-i18n="homeMapTitle">
+                <h1>
                     伏見稲荷マップ
                 </h1>
 
@@ -1223,7 +1223,6 @@
                     href="planner.html"
                     class="home-plan-button home-plan-button-reference"
                     aria-label="ルートを作成。出発地と目的地を選んで案内開始"
-                    data-i18n-aria-label="plannerCtaAria"
                 >
                     <span class="home-plan-main">
                         <svg class="home-plan-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -1234,16 +1233,23 @@
                         <span class="home-plan-title" data-i18n="makePlan">ルートを作成</span>
                         <span class="home-plan-arrow" aria-hidden="true">›</span>
                     </span>
-                    <span class="home-plan-description" data-i18n="plannerCtaDescription">出発地と目的地を選んで案内開始</span>
+                    <span class="home-plan-description" data-i18n="plannerDescription">出発地と目的地を選んで案内開始</span>
                 </a>
 
             </div>
 
         </section>
+
+        <section class="home-visitor-card" aria-label="サイト訪問カウンター" style="position:fixed;left:16px;bottom:16px;z-index:8;padding:10px 14px;border:1px solid rgba(255,255,255,.22);border-radius:16px;background:rgba(15,15,15,.72);backdrop-filter:blur(14px);color:#fff;font:600 13px/1.5 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.18)">
+            <span data-i18n="visitorCountLabel">サイト訪問数</span>：<strong data-visitor-count>集計準備中</strong>
+            <small style="display:block;font-weight:400;opacity:.72" data-i18n="visitorCountNote">ページ閲覧数の目安（実人数ではありません）</small>
+        </section>
     </main>
 
-    <script src="js/language.js?v=224-i18n" defer></script>
-    <script src="js/home-ui.js?v=138" defer></script>
+    <script src="js/language.js?v=229" defer></script>
+    <script src="js/analytics-config.js?v=229" defer></script>
+    <script src="js/visitor-counter.js?v=229" defer></script>
+    <script src="js/home-ui.js?v=229" defer></script>
     <script src="js/home-boot.js?v=138" defer></script>
     <script src="js/liquid-cursor.js?v=94" defer></script>
 

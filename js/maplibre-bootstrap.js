@@ -80,7 +80,7 @@
                 "js/spot-translations.js?v=224-i18n",
                 "js/map-engine-maplibre.js?v=226-touch-gesture-compass",
                 "js/navigation-pdr.js?v=212-cluster-hidden",
-                "js/planner.js?v=224-i18n",
+                "js/planner.js?v=229-in-app-star-feedback",
                 "js/planner-weather.js?v=138",
                 "js/planner-ambient-light.js?v=138"
             ];

@@ -114,7 +114,7 @@
 </style>
 </head>
 
-<body class="planner-page" data-color-theme="universal-design-v48" data-google-form-url="https://docs.google.com/forms/d/e/1FAIpQLSfZQYyVeUwdfxDnmGi2dWMtzfNxWuxCfhIR0BTycJzAO8pytQ/viewform?usp=dialog">
+<body class="planner-page" data-color-theme="universal-design-v48">
 <div class="liquid-cursor" aria-hidden="true"></div>
 
 <header class="planner-site-header">
@@ -378,7 +378,7 @@
 
                 <section class="planner-actions">
                     <button type="button" id="saveRoute" class="sheet-action sheet-action-primary" aria-label="ルートを保存" data-i18n-aria-label="saveRoute">💾 <span data-i18n="saveRoute">ルートを保存</span></button>
-                    <button type="button" id="googleFormButton" class="sheet-action" aria-label="アンケート" data-i18n-aria-label="survey">📝 <span data-i18n="survey">アンケート</span></button>
+                    <button type="button" id="surveyButton" class="sheet-action" aria-label="アンケート" data-i18n-aria-label="survey">📝 <span data-i18n="survey">アンケート</span></button>
                 </section>
             </div>
         </aside>
@@ -440,11 +440,30 @@
 
 
     </div>
+
+<div id="routeFeedbackDialog" class="route-feedback-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="routeFeedbackTitle">
+  <button class="route-feedback-backdrop" type="button" data-feedback-close aria-label="閉じる"></button>
+  <section class="route-feedback-panel">
+    <button type="button" class="route-feedback-close" data-feedback-close aria-label="閉じる">×</button>
+    <p class="route-feedback-eyebrow">FUSHIMI INARI SMART GUIDE</p>
+    <h2 id="routeFeedbackTitle">ルート案内はいかがでしたか？</h2>
+    <p id="routeFeedbackDescription">星を押して評価してください。</p>
+    <div class="route-feedback-stars" role="group" aria-label="5段階評価">
+      <button type="button" data-rating="1" aria-label="星1">★</button><button type="button" data-rating="2" aria-label="星2">★</button><button type="button" data-rating="3" aria-label="星3">★</button><button type="button" data-rating="4" aria-label="星4">★</button><button type="button" data-rating="5" aria-label="星5">★</button>
+    </div>
+    <p id="routeFeedbackStatus" role="status" aria-live="polite"></p>
+    <button id="routeFeedbackSkip" type="button" class="route-feedback-skip">あとで</button>
+  </section>
+</div>
+<style>
+.route-feedback-dialog[hidden]{display:none!important}.route-feedback-dialog{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;font-family:system-ui,sans-serif}.route-feedback-backdrop{position:absolute;inset:0;border:0;background:rgba(10,12,16,.62);backdrop-filter:blur(8px)}.route-feedback-panel{position:relative;width:min(100%,430px);padding:28px 22px 22px;border:1px solid rgba(255,255,255,.55);border-radius:26px;background:#fff;color:#202124;text-align:center;box-shadow:0 24px 80px #0004}.route-feedback-close{position:absolute;right:14px;top:10px;border:0;background:none;font-size:28px;color:#777}.route-feedback-eyebrow{font-size:10px;letter-spacing:.16em;color:#a24b34}.route-feedback-panel h2{font-size:21px}.route-feedback-stars{display:flex;justify-content:center;gap:7px;margin:24px 0}.route-feedback-stars button{border:0;background:none;color:#c8c8c8;font-size:42px;cursor:pointer;padding:2px}.route-feedback-stars button.is-active{color:#f5a623}.route-feedback-skip{border:0;background:transparent;color:#666;text-decoration:underline;padding:10px}
+</style>
+
 </main>
 
 <!-- V6 is loaded as an ES module. The bootstrap preserves the legacy global-script order. -->
-<script type="module" src="js/maplibre-bootstrap.js?v=226-touch-gesture-compass"></script>
-<script nomodule defer src="js/maplibre-bootstrap-legacy.js?v=226-touch-gesture-compass"></script>
+<script type="module" src="js/maplibre-bootstrap.js?v=229-in-app-feedback"></script>
+<script nomodule defer src="js/maplibre-bootstrap-legacy.js?v=229-in-app-feedback"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         const links = document.querySelectorAll(".planner-site-header nav a");
@@ -458,6 +477,9 @@
         });
     });
 </script>
+<script src="js/analytics-config.js?v=229" defer></script>
+<script src="js/route-feedback.js?v=229" defer></script>
+<script src="js/visitor-counter.js?v=229" defer></script>
 <script src="js/liquid-cursor.js?v=94" defer></script>
 </body>
 </html>
