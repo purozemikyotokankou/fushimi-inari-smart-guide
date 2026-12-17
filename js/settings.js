@@ -1,225 +1,26 @@
 (() => {
-  'use strict';
-
-  const $ = (id) => document.getElementById(id);
-  const loginButton = $('adminLogin');
-  const loginBox = $('loginBox');
-  const dashboard = $('ratingDashboard');
-  const status = $('loginStatus');
-  const logoutButton = $('adminLogout');
-  let client = null;
-  let busy = false;
-  let dashboardLoading = false;
-
-  function showStatus(message, error = false) {
-    if (!status) return;
-    status.textContent = message;
-    status.style.color = error ? '#b00020' : '#555';
-  }
-
-  function setBusy(value) {
-    busy = value;
-    if (loginButton) {
-      // Keep the control visibly available; only disable while a request is in flight.
-      loginButton.disabled = value;
-      loginButton.textContent = value ? 'ログイン中…' : 'ログイン';
-      loginButton.style.opacity = value ? '.65' : '1';
-      loginButton.style.cursor = value ? 'wait' : 'pointer';
-    }
-  }
-
-  function readConfig() {
-    // Read at click time so a freshly updated analytics-config.js is used.
-    const cfg = window.FUSHIMI_ANALYTICS_CONFIG || {};
-    return {
-      url: String(cfg.supabaseUrl || '').trim().replace(/\/$/, ''),
-      key: String(cfg.supabaseAnonKey || '').trim()
-    };
-  }
-
-  function ensureSupabaseLibrary() {
-    if (window.supabase && typeof window.supabase.createClient === 'function') return Promise.resolve(true);
-    showStatus('Supabaseの接続ライブラリを読み込んでいます…');
-    return new Promise((resolve) => {
-      const existing = document.querySelector('script[data-supabase-fallback]');
-      if (existing) {
-        existing.addEventListener('load', () => resolve(!!window.supabase?.createClient), { once: true });
-        existing.addEventListener('error', () => resolve(false), { once: true });
-        return;
-      }
-      const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-      script.async = true;
-      script.dataset.supabaseFallback = '1';
-      script.onload = () => resolve(!!window.supabase?.createClient);
-      script.onerror = () => resolve(false);
-      document.head.appendChild(script);
-      window.setTimeout(() => resolve(!!window.supabase?.createClient), 12000);
-    });
-  }
-
-  async function getClient() {
-    const { url, key } = readConfig();
-    if (!url || !key) {
-      return { error: 'Supabaseの接続情報が空欄です。js/analytics-config.js の supabaseUrl と supabaseAnonKey を確認してください。' };
-    }
-    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)) {
-      return { error: 'Project URLの形式が正しくありません。https://xxxx.supabase.co の形にしてください。' };
-    }
-    const libraryReady = await ensureSupabaseLibrary();
-    if (!libraryReady) {
-      return { error: 'SupabaseのJavaScriptライブラリを読み込めません。通信・広告ブロック拡張機能を確認して再読み込みしてください。' };
-    }
-    try {
-      if (!client) client = window.supabase.createClient(url, key, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-      });
-      return { client };
-    } catch (error) {
-      console.error('[Fushimi settings] createClient failed:', error);
-      return { error: `Supabase初期化エラー：${error?.message || '原因不明'}` };
-    }
-  }
-
-  function showLogin(message = '') {
-    if (loginBox) loginBox.hidden = false;
-    if (dashboard) dashboard.hidden = true;
-    if (message) showStatus(message, true);
-  }
-
-  function renderRatings(rows) {
-    const ratings = Array.isArray(rows) ? rows : [];
-    const average = ratings.length ? ratings.reduce((sum, row) => sum + Number(row.rating || 0), 0) / ratings.length : 0;
-    $('ratingTotal').textContent = String(ratings.length);
-    $('ratingAverage').textContent = ratings.length ? `${average.toFixed(2)} / 5` : '—';
-    const now = Date.now();
-    $('rating14').textContent = String(ratings.filter(row => now - new Date(row.created_at).getTime() <= 14 * 86400000).length);
-    $('rating12').textContent = String(ratings.filter(row => now - new Date(row.created_at).getTime() <= 365 * 86400000).length);
-
-    const distribution = $('ratingDistribution');
-    distribution.replaceChildren();
-    for (let star = 5; star >= 1; star--) {
-      const count = ratings.filter(row => Number(row.rating) === star).length;
-      const line = document.createElement('div'); line.className = 'rating-row';
-      const label = document.createElement('strong'); label.textContent = `${star} ★`;
-      const bar = document.createElement('div'); bar.className = 'bar';
-      const fill = document.createElement('span'); fill.style.width = `${ratings.length ? count / ratings.length * 100 : 0}%`;
-      bar.appendChild(fill);
-      const value = document.createElement('span'); value.textContent = String(count);
-      line.append(label, bar, value); distribution.appendChild(line);
-    }
-    const tbody = $('ratingRows'); tbody.replaceChildren();
-    ratings.forEach(row => {
-      const tr = document.createElement('tr');
-      [new Date(row.created_at).toLocaleString(), `${row.rating} ★`, row.language].forEach(value => {
-        const td = document.createElement('td'); td.textContent = String(value ?? ''); tr.appendChild(td);
-      });
-      tbody.appendChild(tr);
-    });
-    $('overviewRating').textContent = ratings.length ? `${average.toFixed(2)} ★` : '0';
-  }
-
-  async function loadDashboard() {
-    if (!client || dashboardLoading) return;
-    dashboardLoading = true;
-    try {
-      showStatus('評価データを読み込んでいます…');
-      const { data: userResult, error: userError } = await client.auth.getUser();
-      if (userError) throw userError;
-      if (!userResult?.user) { showLogin(); return; }
-      const { data, error } = await client.from('route_feedback')
-        .select('rating,language,created_at').order('created_at', { ascending: false }).limit(100);
-      if (error) {
-        console.error('[Fushimi settings] ratings query error:', error);
-        showLogin(`ログインはできましたが評価を読めません：${error.message}（管理者UUID・RLS・Data APIを確認）`);
-        return;
-      }
-      if (loginBox) loginBox.hidden = true;
-      if (dashboard) dashboard.hidden = false;
-      showStatus('評価データを読み込みました。');
-      renderRatings(data);
-    } catch (error) {
-      console.error('[Fushimi settings] dashboard error:', error);
-      showLogin(`確認エラー：${error?.message || 'ログイン状態を確認できません'}`);
-    } finally {
-      dashboardLoading = false;
-    }
-  }
-
-  async function handleLogin(event) {
-    event?.preventDefault?.();
-    if (busy) return;
-    // Immediate visible acknowledgement confirms the click handler is active.
-    showStatus('ログインボタンを受け取りました。接続を確認しています…');
-    const email = String($('adminEmail')?.value || '').trim();
-    const password = String($('adminPassword')?.value || '');
-    if (!email || !password) { showStatus('メールアドレスとパスワードを入力してください。', true); return; }
-
-    setBusy(true);
-    try {
-      const initialized = await getClient();
-      if (!initialized.client) { showStatus(initialized.error || 'Supabaseに接続できません。', true); return; }
-      client = initialized.client;
-      showStatus('Supabaseにログインしています…');
-      const attempt = client.auth.signInWithPassword({ email, password });
-      const timeout = new Promise((_, reject) => window.setTimeout(() => reject(new Error('接続がタイムアウトしました。ページを再読み込みし、通信状態を確認してください。')), 20000));
-      const { error } = await Promise.race([attempt, timeout]);
-      if (error) {
-        console.error('[Fushimi settings] login error:', error);
-        const message = /invalid login credentials/i.test(error.message || '')
-          ? 'ログインできません。メールアドレスとパスワードを確認してください。'
-          : `ログインエラー：${error.message || '認証に失敗しました'}`;
-        showStatus(message, true);
-        return;
-      }
-      showStatus('ログイン成功。評価を読み込んでいます…');
-      await loadDashboard();
-    } catch (error) {
-      console.error('[Fushimi settings] login exception:', error);
-      showStatus(`通信エラー：${error?.message || 'Supabaseへ接続できません'}`, true);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  // Expose a direct handler used by the HTML button as a fallback if event setup is delayed.
-  window.fushimiAdminLogin = handleLogin;
-  loginButton?.addEventListener('click', handleLogin);
-  $('adminPassword')?.addEventListener('keydown', event => { if (event.key === 'Enter') handleLogin(event); });
-  $('adminEmail')?.addEventListener('keydown', event => { if (event.key === 'Enter') $('adminPassword')?.focus(); });
-
-  logoutButton?.addEventListener('click', async () => {
-    try { if (client) await client.auth.signOut(); showLogin('ログアウトしました。'); }
-    catch (error) { showStatus(`ログアウトエラー：${error?.message || '処理に失敗しました'}`, true); }
-  });
-
-  // Tab handling remains usable even if Supabase cannot be reached.
-  document.querySelectorAll('[data-tab]').forEach(button => {
-    button.addEventListener('click', () => {
-      document.querySelectorAll('[data-tab]').forEach(item => item.setAttribute('aria-selected', String(item === button)));
-      document.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== button.dataset.tab; });
-      const frame = document.querySelector(`[data-panel="${button.dataset.tab}"] iframe`);
-      if (frame && !frame.dataset.loaded) { frame.src = frame.dataset.src; frame.dataset.loaded = '1'; }
-    });
-  });
-
-  // Initialize opportunistically; login still performs a fresh check on click.
-  showStatus('メールアドレスとパスワードを入力してログインしてください。');
-  getClient().then(result => {
-    if (result.client) {
-      client = result.client;
-      client.auth.onAuthStateChange((_event, session) => {
-        if (session?.user) loadDashboard();
-        else showLogin();
-      });
-      loadDashboard();
-    } else {
-      // Do not disable the button; the same diagnostic will be repeated on click.
-      console.warn('[Fushimi settings] Supabase not ready:', result.error);
-      showStatus(result.error, true);
-    }
-  }).catch(error => {
-    console.error('[Fushimi settings] initialization failed:', error);
-    showStatus(`初期化エラー：${error?.message || '不明なエラー'}`, true);
-  });
+'use strict';
+const $=id=>document.getElementById(id);
+const I={
+ja:{title:'管理ポータル',subtitle:'サイトの状況・評価・スポット・ルートをまとめて管理',loginTitle:'管理者ログイン',loginSub:'ログインすると、すべての管理機能を利用できます。',protected:'保護中',email:'メールアドレス',password:'パスワード',login:'ログイン',logging:'ログイン中…',checking:'管理者権限を確認しています…',logout:'ログアウト',tabOverview:'概要',tabOverviewSub:'サイト全体の状態',tabRatings:'利用者評価',tabRatingsSub:'星評価を確認・削除',tabSpots:'スポット管理',tabSpotsSub:'スポット情報を編集',tabRoutes:'ルート管理',tabRoutesSub:'参道データを編集',overviewTitle:'サイト状況',overviewSub:'ここから主要な管理機能へすぐ移動できます。',visitors:'訪問カウンター',visitorsSub:'ページ閲覧数の目安',total:'評価数',totalSub:'保存された星評価',average:'平均評価',recent:'直近14日',recentSub:'最近の評価',quickRatings:'⭐ 評価を見る',quickRatingsSub:'テスト評価の削除もここから',quickSpots:'📍 スポット管理',quickSpotsSub:'スポット情報を編集',quickRoutes:'🛣 ルート管理',quickRoutesSub:'routes.jsonを編集',note:'管理画面は管理者アカウントで保護されています。スポット管理・ルート管理を直接開いた場合も同じアカウントで認証されます。',ratingsTitle:'利用者の星評価',ratingsSub:'案内終了後に送られた5段階評価を確認できます。',refresh:'更新',recent14:'直近14日',recent12:'直近12か月',distribution:'星ごとの内訳',testDeleteTitle:'テスト評価を消す',testDeleteSub:'一覧の「削除」から、不要なテスト評価だけを1件ずつ削除できます。',recentRatings:'最近の評価',date:'日時',rating:'評価',language:'言語',operation:'操作',delete:'削除',confirmDelete:'この評価を削除しますか？',deleted:'削除しました。',deleteError:'削除できませんでした。RLS設定を確認してください。',loading:'読み込み中…',noData:'まだ評価はありません。',loggedOut:'ログアウトしました。',adminError:'管理者権限を確認できません。'},
+en:{title:'Admin Portal',subtitle:'Manage site status, ratings, spots and routes in one place',loginTitle:'Administrator sign in',loginSub:'Sign in to use all management features.',protected:'Protected',email:'Email address',password:'Password',login:'Sign in',logging:'Signing in…',checking:'Checking administrator access…',logout:'Sign out',tabOverview:'Overview',tabOverviewSub:'Site status',tabRatings:'Ratings',tabRatingsSub:'Review & delete ratings',tabSpots:'Spot management',tabSpotsSub:'Edit spot information',tabRoutes:'Route management',tabRoutesSub:'Edit walking routes',overviewTitle:'Site status',overviewSub:'Jump to any management function from here.',visitors:'Visitor counter',visitorsSub:'Approximate page views',total:'Ratings',totalSub:'Saved star ratings',average:'Average',recent:'Last 14 days',recentSub:'Recent ratings',quickRatings:'⭐ View ratings',quickRatingsSub:'Delete test ratings here',quickSpots:'📍 Spot management',quickSpotsSub:'Edit spot information',quickRoutes:'🛣 Route management',quickRoutesSub:'Edit routes.json',note:'The admin area is protected by the administrator account. Directly opening Spot Manager or Route Manager requires the same authentication.',ratingsTitle:'User ratings',ratingsSub:'Review the five-star ratings sent after route guidance.',refresh:'Refresh',recent14:'Last 14 days',recent12:'Last 12 months',distribution:'Rating breakdown',testDeleteTitle:'Remove test ratings',testDeleteSub:'Use Delete in the list to remove unwanted test ratings one by one.',recentRatings:'Recent ratings',date:'Date',rating:'Rating',language:'Language',operation:'Action',delete:'Delete',confirmDelete:'Delete this rating?',deleted:'Deleted.',deleteError:'Could not delete. Please check the RLS policy.',loading:'Loading…',noData:'No ratings yet.',loggedOut:'Signed out.',adminError:'Administrator access could not be verified.'},
+zh:{title:'管理门户',subtitle:'集中管理网站状态、评价、景点和路线',loginTitle:'管理员登录',loginSub:'登录后即可使用全部管理功能。',protected:'已保护',email:'电子邮箱',password:'密码',login:'登录',logging:'正在登录…',checking:'正在确认管理员权限…',logout:'退出登录',tabOverview:'概览',tabOverviewSub:'网站状态',tabRatings:'用户评价',tabRatingsSub:'查看并删除评价',tabSpots:'景点管理',tabSpotsSub:'编辑景点信息',tabRoutes:'路线管理',tabRoutesSub:'编辑参道数据',overviewTitle:'网站状态',overviewSub:'从这里快速进入各项管理功能。',visitors:'访问计数',visitorsSub:'页面浏览量参考',total:'评价数',totalSub:'已保存的星级评价',average:'平均评价',recent:'最近14天',recentSub:'近期评价',quickRatings:'⭐ 查看评价',quickRatingsSub:'也可以删除测试评价',quickSpots:'📍 景点管理',quickSpotsSub:'编辑景点信息',quickRoutes:'🛣 路线管理',quickRoutesSub:'编辑routes.json',note:'管理区域受管理员账户保护。直接打开景点管理或路线管理时，也需要使用同一管理员账户认证。',ratingsTitle:'用户星级评价',ratingsSub:'查看路线导航结束后收到的五星评价。',refresh:'刷新',recent14:'最近14天',recent12:'最近12个月',distribution:'星级分布',testDeleteTitle:'删除测试评价',testDeleteSub:'点击列表中的“删除”即可逐条删除不需要的测试评价。',recentRatings:'最近评价',date:'时间',rating:'评价',language:'语言',operation:'操作',delete:'删除',confirmDelete:'确定删除这条评价吗？',deleted:'已删除。',deleteError:'删除失败，请检查RLS策略。',loading:'加载中…',noData:'还没有评价。',loggedOut:'已退出登录。',adminError:'无法确认管理员权限。'},
+ko:{title:'관리자 포털',subtitle:'사이트 상태·평가·관광지·루트를 한곳에서 관리',loginTitle:'관리자 로그인',loginSub:'로그인하면 모든 관리 기능을 사용할 수 있습니다.',protected:'보호됨',email:'이메일 주소',password:'비밀번호',login:'로그인',logging:'로그인 중…',checking:'관리자 권한을 확인하는 중…',logout:'로그아웃',tabOverview:'개요',tabOverviewSub:'사이트 상태',tabRatings:'이용자 평가',tabRatingsSub:'평가 확인 및 삭제',tabSpots:'관광지 관리',tabSpotsSub:'관광지 정보 편집',tabRoutes:'루트 관리',tabRoutesSub:'참도 데이터 편집',overviewTitle:'사이트 상태',overviewSub:'여기에서 주요 관리 기능으로 바로 이동할 수 있습니다.',visitors:'방문 카운터',visitorsSub:'페이지 조회 참고값',total:'평가 수',totalSub:'저장된 별점',average:'평균 평가',recent:'최근 14일',recentSub:'최근 평가',quickRatings:'⭐ 평가 보기',quickRatingsSub:'테스트 평가도 여기서 삭제',quickSpots:'📍 관광지 관리',quickSpotsSub:'관광지 정보 편집',quickRoutes:'🛣 루트 관리',quickRoutesSub:'routes.json 편집',note:'관리 영역은 관리자 계정으로 보호됩니다. 관광지 관리나 루트 관리를 직접 열어도 같은 계정 인증이 필요합니다.',ratingsTitle:'이용자 별점',ratingsSub:'루트 안내가 끝난 후 받은 5단계 평가를 확인합니다.',refresh:'새로고침',recent14:'최근 14일',recent12:'최근 12개월',distribution:'별점 분포',testDeleteTitle:'테스트 평가 삭제',testDeleteSub:'목록의 “삭제” 버튼으로 불필요한 테스트 평가를 하나씩 삭제할 수 있습니다.',recentRatings:'최근 평가',date:'날짜',rating:'평가',language:'언어',operation:'작업',delete:'삭제',confirmDelete:'이 평가를 삭제할까요?',deleted:'삭제했습니다.',deleteError:'삭제하지 못했습니다. RLS 정책을 확인해 주세요.',loading:'불러오는 중…',noData:'아직 평가가 없습니다.',loggedOut:'로그아웃했습니다.',adminError:'관리자 권한을 확인할 수 없습니다.'}}
+let lang=localStorage.getItem('language')||'ja',client=null,rows=[];
+function t(k){return (I[lang]||I.ja)[k]||I.ja[k]||k}
+function applyLang(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));document.querySelectorAll('[data-i18n-placeholder]').forEach(e=>e.placeholder=t(e.dataset.i18nPlaceholder));document.title=t('title')+' | 伏見稲荷スマートガイド';const s=$('adminLanguage');if(s)s.value=lang;renderRows();}
+function showApp(ok){$('adminLoginPanel').hidden=ok;$('adminApp').hidden=!ok;}
+async function authClient(){if(window.FushimiAdminAuth?.getClient)return window.FushimiAdminAuth.getClient();if(window.supabase&&window.FUSHIMI_ANALYTICS_CONFIG?.supabaseUrl)return window.supabase.createClient(window.FUSHIMI_ANALYTICS_CONFIG.supabaseUrl,window.FUSHIMI_ANALYTICS_CONFIG.supabaseAnonKey);throw new Error('AUTH')}
+async function loadRatings(){try{client=client||await authClient();const {data,error}=await client.from('route_feedback').select('id,rating,language,created_at').order('created_at',{ascending:false}).limit(100);if(error)throw error;rows=data||[];renderStats();renderRows();$('ratingStatus').textContent=t('loading').replace('…','');}catch(e){console.error(e);$('ratingStatus').textContent=e?.message||t('adminError');}}
+function renderStats(){const total=rows.length,avg=total?rows.reduce((a,r)=>a+Number(r.rating),0)/total:0,now=Date.now();$('ratingTotal').textContent=total;$('ratingAverage').textContent=total?avg.toFixed(2)+' ★':'—';$('rating14').textContent=rows.filter(r=>now-new Date(r.created_at).getTime()<=14*86400000).length;$('rating12').textContent=rows.filter(r=>now-new Date(r.created_at).getTime()<=365*86400000).length;$('overviewRatingTotal').textContent=total;$('overviewRating').textContent=total?avg.toFixed(2)+' ★':'—';$('overviewRating14').textContent=rows.filter(r=>now-new Date(r.created_at).getTime()<=14*86400000).length;const d=$('ratingDistribution');d.replaceChildren();for(let n=5;n>=1;n--){const c=rows.filter(r=>Number(r.rating)===n).length;const line=document.createElement('div');line.className='rating-row';line.innerHTML='<strong>'+n+' ★</strong><div class="bar"><span style="width:'+(total?c/total*100:0)+'%"></span></div><span>'+c+'</span>';d.appendChild(line);}}
+function renderRows(){const tb=$('ratingRows');if(!tb)return;tb.replaceChildren();if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.className='empty';td.textContent=t('noData');tr.appendChild(td);tb.appendChild(tr);return;}rows.forEach(r=>{const tr=document.createElement('tr');[new Date(r.created_at).toLocaleString(),String(r.rating)+' ★',String(r.language||'')].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});const td=document.createElement('td');const b=document.createElement('button');b.className='delete';b.textContent=t('delete');b.dataset.deleteId=r.id;td.appendChild(b);tr.appendChild(td);tb.appendChild(tr);});}
+async function login(e){e.preventDefault();const status=$('loginStatus');const btn=$('adminLogin');btn.disabled=true;btn.textContent=t('logging');status.textContent=t('checking');try{const c=await authClient();client=c;const {error}=await c.auth.signInWithPassword({email:$('adminEmail').value.trim(),password:$('adminPassword').value});if(error)throw error;const admin=await window.FushimiAdminAuth.isAdmin(c);if(!admin){await c.auth.signOut();throw new Error(t('adminError'));}showApp(true);await loadRatings();}catch(e){status.textContent=e?.message||t('adminError');}finally{btn.disabled=false;btn.textContent=t('login');}}
+async function del(id){if(!confirm(t('confirmDelete')))return;try{client=client||await authClient();const {error}=await client.from('route_feedback').delete().eq('id',id);if(error)throw error;rows=rows.filter(r=>String(r.id)!==String(id));renderStats();renderRows();$('ratingStatus').textContent=t('deleted');}catch(e){$('ratingStatus').textContent=t('deleteError');console.error(e);}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-delete-id]');if(b)del(b.dataset.deleteId);const jump=e.target.closest('[data-jump]');if(jump){const target=jump.dataset.jump;document.querySelector('[data-tab="'+target+'"]')?.click();}});
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==b.dataset.tab);const f=document.querySelector('[data-panel="'+b.dataset.tab+'"] iframe');if(f&&!f.dataset.loaded){f.src=f.dataset.src;f.dataset.loaded='1';}}));
+$('refreshRatings')?.addEventListener('click',loadRatings);$('adminLoginForm')?.addEventListener('submit',login);$('adminLogout')?.addEventListener('click',()=>window.FushimiAdminAuth?.logout());$('adminLanguage')?.addEventListener('change',e=>{lang=e.target.value;localStorage.setItem('language',lang);applyLang();});
+window.addEventListener('fushimi:admin-ready',async()=>{showApp(true);await loadRatings();});
+applyLang();
+// admin-auth handles the first session check; this fallback keeps the page usable if the event fired early.
+Promise.resolve(window.FushimiAdminAuthReady).then(ok=>{if(ok){showApp(true);loadRatings();}else showApp(false);});
 })();

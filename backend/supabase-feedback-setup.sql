@@ -16,17 +16,16 @@ drop policy if exists "public can submit route feedback" on public.route_feedbac
 create policy "public can submit route feedback" on public.route_feedback for insert to anon, authenticated with check (rating between 1 and 5 and language in ('ja','en','zh','ko'));
 drop policy if exists "admins can read route feedback" on public.route_feedback;
 create policy "admins can read route feedback" on public.route_feedback for select to authenticated using (exists (select 1 from public.feedback_admins a where a.user_id = auth.uid()));
--- Authenticated users may only see their own admin-registration row.
--- The route_feedback SELECT policy checks this table with EXISTS.
-drop policy if exists "admins can read own admin record" on public.feedback_admins;
-create policy "admins can read own admin record"
-  on public.feedback_admins
-  for select to authenticated
-  using (user_id = auth.uid());
-
 grant insert on public.route_feedback to anon, authenticated;
 grant select on public.route_feedback to authenticated;
-grant select on public.feedback_admins to authenticated;
 grant usage, select on sequence public.route_feedback_id_seq to anon, authenticated;
 -- 管理者をSupabase Authenticationで作成後、下記を実際のUUIDに置き換えて実行：
 -- insert into public.feedback_admins(user_id) values ('管理者ユーザーUUID');
+
+
+-- V235: 管理者がテスト評価などを削除できるようにします。
+drop policy if exists "admins can delete route feedback" on public.route_feedback;
+create policy "admins can delete route feedback" on public.route_feedback
+for delete to authenticated
+using (exists (select 1 from public.feedback_admins a where a.user_id = auth.uid()));
+grant delete on public.route_feedback to authenticated;

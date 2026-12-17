@@ -1,11 +1,11 @@
-/* Fushimi Inari Smart Guide — offline support (v234 Supabase login diagnostics) */
+/* Fushimi Inari Smart Guide — offline support (v229 gesture-controlled 2D/3D map and compass) */
 'use strict';
 
-const CACHE_NAME = 'fushimi-smart-guide-v234';
+const CACHE_NAME = 'fushimi-smart-guide-v235';
 const CACHE_PREFIX = 'fushimi-smart-guide-';
-const WORKER_VERSION = 234;
+const WORKER_VERSION = '235';
 const VIDEO_PATH = '/videos/fushimi.mp4';
-const V234_ASSETS = ['settings.html','js/analytics-config.js','js/visitor-counter.js','js/route-feedback.js','js/settings.js'];
+const V229_ASSETS = ['settings.html','js/analytics-config.js','js/visitor-counter.js','js/route-feedback.js','js/settings.js'];
 const CDN_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
@@ -26,7 +26,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(V234_ASSETS.map(path => cache.add(new URL(path, self.registration.scope).toString())));
+    await Promise.allSettled(V229_ASSETS.map(path => cache.add(new URL(path, self.registration.scope).toString())));
     const keys = await caches.keys();
     await Promise.all(keys
       .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
