@@ -1,9 +1,9 @@
 /* Fushimi Inari Smart Guide — offline support (v229 gesture-controlled 2D/3D map and compass) */
 'use strict';
 
-const CACHE_NAME = 'fushimi-smart-guide-v236';
+const CACHE_NAME = 'fushimi-smart-guide-v237';
 const CACHE_PREFIX = 'fushimi-smart-guide-';
-const WORKER_VERSION = '236';
+const WORKER_VERSION = '237';
 const VIDEO_PATH = '/videos/fushimi.mp4';
 const V229_ASSETS = ['settings.html','js/analytics-config.js','js/visitor-counter.js','js/route-feedback.js','js/admin-auth.js','js/settings.js'];
 const CDN_ASSETS = [
