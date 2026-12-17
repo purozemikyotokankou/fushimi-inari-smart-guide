@@ -591,19 +591,19 @@
     </div>
 
     <script src="js/liquid-cursor.js?v=94" defer></script>
-    <script src="js/language.js?v=140" defer></script>
+    <script src="js/language.js?v=231" defer></script>
     <script src="js/app-boot.js?v=144" defer></script>
 
     <script>
     (() => {
         'use strict';
 
-        const VERSION = '2026-12-17-v6';
+        const VERSION = '2026-12-17-v7';
         const CONSENT_KEY = 'fushimi_smart_guide_consent_version';
 
         const TEXT = {
             ja: {
-                disclaimerPhrase: '制作チームは一切の責任を取りません。',
+                disclaimerPhrase: '製作チームは一切の責任を取りません。',
                 preparing: '観光ガイドのデータを準備しています',
                 ready: '基本データの準備ができました',
                 title: 'ご利用前の注意事項',
@@ -616,7 +616,7 @@
                     'アクセス数の集計にはページ閲覧情報を使用します。GPS位置、検索内容、選択したスポット、作成したルートはアクセス解析に送信しません。' ,
                     'アンケートでは星の評価、表示言語、送信日時のみを保存します。氏名・メールアドレス・位置情報は入力・保存しません。' ,
                     'アクセス解析サービスではIPアドレス等が一時的に処理される場合があります。' ,
-                    '本アプリの利用に関連して生じた事故や損害等について、制作チームは一切の責任を取りません。'
+                    '本アプリの利用に関連して生じた事故や損害等について、製作チームは一切の責任を取りません。'
                 ],
                 waiting: 'データを準備しています。しばらくお待ちください。',
                 agree: '同意して利用を開始',
@@ -817,8 +817,11 @@
                 /* Red bold disclaimer */
 
                 .fsg-disclaimer {
+                    display: inline-block !important;
                     color: #c40018 !important;
                     font-weight: 1000 !important;
+                    font-size: clamp(1.08rem, 2.7vw, 1.32rem) !important;
+                    line-height: 1.55 !important;
                 }
 
                 /* Loading status */
