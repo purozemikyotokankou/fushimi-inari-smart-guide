@@ -303,9 +303,9 @@
                 <div class="planner-category-grid planner-category-main-grid">
                     <button type="button" class="category category-button active" data-category="all"><span class="category-glyph category-glyph-image" style="--category-mask: url('./images/icons/category-all.svg')" aria-hidden="true"></span><span class="category-label" data-ja="すべて" data-en="All" data-zh="全部" data-ko="전체">すべて</span></button>
                     <button type="button" class="category category-button" data-category="sightseeing"><span class="category-glyph category-glyph-image" style="--category-mask: url('./images/icons/category-sightseeing.svg')" aria-hidden="true"></span><span class="category-label" data-ja="見どころ" data-en="Explore" data-zh="景点" data-ko="명소">見どころ</span></button>
-                    <button type="button" class="category-button food-category-trigger" id="foodCategoryTrigger" aria-expanded="false" aria-controls="foodCategoryOptions" aria-label="食べる・買うを選ぶ" data-i18n-aria-label="eatShop">
+                    <button type="button" class="category-button food-category-trigger" id="foodCategoryTrigger" aria-expanded="false" aria-controls="foodCategoryOptions" aria-label="買う・食べる・借りるを選ぶ" data-i18n-aria-label="buyEatRent">
     <span class="category-glyph category-glyph-image" style="--category-mask: url('./images/icons/category-food-shop.svg')" aria-hidden="true"></span>
-    <span class="category-label" data-ja="食べる・買う" data-en="Eat & Shop" data-zh="餐饮·购物" data-ko="먹기·쇼핑">食べる・買う</span>
+    <span class="category-label" data-ja="買う・食べる・借りる" data-en="Shop, Eat & Rent" data-zh="购物·餐饮·租借" data-ko="구매·식사·대여">買う・食べる・借りる</span>
 </button>
                     <button type="button" class="category category-button" data-category="交通"><span class="category-glyph category-glyph-image" style="--category-mask: url('./images/icons/category-transport.svg')" aria-hidden="true"></span><span class="category-label" data-ja="交通" data-en="Transit" data-zh="交通" data-ko="교통">交通</span></button>
                     <button type="button" class="category category-button" data-category="施設"><span class="category-glyph category-glyph-image" style="--category-mask: url('./images/icons/category-facilities.svg')" aria-hidden="true"></span><span class="category-label" data-ja="施設" data-en="Facilities" data-zh="设施" data-ko="시설">施設</span></button>
@@ -313,17 +313,21 @@
             </div>
             <div class="food-category-options food-category-face food-category-back-face" id="foodCategoryOptions" aria-hidden="true">
                 <div class="planner-category-grid food-submenu-grid">
-                    <button type="button" class="food-close-button food-choice-button" id="foodCategoryClose" aria-label="食べる・買うを閉じる" data-i18n-aria-label="closeEatShop">
+                    <button type="button" class="food-close-button food-choice-button" id="foodCategoryClose" aria-label="買う・食べる・借りるを閉じる" data-i18n-aria-label="closeBuyEatRent">
     <span class="category-glyph category-glyph-image" style="--category-mask: url('./images/icons/category-back.svg')" aria-hidden="true"></span>
     <span class="category-label food-choice-label" data-ja="閉じる" data-en="Back" data-zh="返回" data-ko="뒤로">閉じる</span>
 </button>
-                    <button type="button" class="category category-button food-option food-choice-button" data-category="グルメ" data-food-filter="eat">
+                    <button type="button" class="category category-button food-option food-choice-button" data-category="買う" data-food-filter="buy">
+    <span class="category-glyph category-glyph-image" style="--category-mask: url('./images/icons/category-buy.svg')" aria-hidden="true"></span>
+    <span class="category-label food-choice-label" data-ja="買う" data-en="Shop" data-zh="购物" data-ko="구매">買う</span>
+</button>
+                    <button type="button" class="category category-button food-option food-choice-button" data-category="飲食店" data-food-filter="eat">
     <span class="category-glyph category-glyph-image" style="--category-mask: url('./images/icons/category-food.svg')" aria-hidden="true"></span>
     <span class="category-label food-choice-label" data-ja="食べる" data-en="Eat" data-zh="餐饮" data-ko="먹기">食べる</span>
 </button>
-                    <button type="button" class="category category-button food-option food-choice-button" data-category="グルメ" data-food-filter="buy">
-    <span class="category-glyph category-glyph-image" style="--category-mask: url('./images/icons/category-buy.svg')" aria-hidden="true"></span>
-    <span class="category-label food-choice-label" data-ja="買う" data-en="Shop" data-zh="购物" data-ko="쇼핑">買う</span>
+                    <button type="button" class="category category-button food-option food-choice-button" data-category="借りる" data-food-filter="rental">
+    <span class="category-glyph category-glyph-image" style="--category-mask: url('./images/icons/category-rental.svg')" aria-hidden="true"></span>
+    <span class="category-label food-choice-label" data-ja="借りる" data-en="Rent" data-zh="租借" data-ko="대여">借りる</span>
 </button>
                 </div>
             </div>
@@ -462,8 +466,8 @@
 </main>
 
 <!-- V6 is loaded as an ES module. The bootstrap preserves the legacy global-script order. -->
-<script type="module" src="js/maplibre-bootstrap.js?v=229-in-app-feedback"></script>
-<script nomodule defer src="js/maplibre-bootstrap-legacy.js?v=229-in-app-feedback"></script>
+<script type="module" src="js/maplibre-bootstrap.js?v=239-buy-eat-rent"></script>
+<script nomodule defer src="js/maplibre-bootstrap-legacy.js?v=239-buy-eat-rent"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         const links = document.querySelectorAll(".planner-site-header nav a");
@@ -477,7 +481,7 @@
         });
     });
 </script>
-<script src="js/analytics-config.js?v=238" defer></script>
+<script src="js/analytics-config.js?v=239" defer></script>
 <script src="js/route-feedback.js?v=235" defer></script>
 <script src="js/visitor-counter.js?v=238" defer></script>
 <script src="js/liquid-cursor.js?v=94" defer></script>

@@ -1,11 +1,11 @@
-/* Fushimi Inari Smart Guide — offline support (v238 site-wide visitor counter) */
+/* Fushimi Inari Smart Guide — offline support (v239 buy-eat-rent categories) */
 'use strict';
 
-const CACHE_NAME = 'fushimi-smart-guide-v238';
+const CACHE_NAME = 'fushimi-smart-guide-v239';
 const CACHE_PREFIX = 'fushimi-smart-guide-';
-const WORKER_VERSION = '238';
+const WORKER_VERSION = '239';
 const VIDEO_PATH = '/videos/fushimi.mp4';
-const V238_ASSETS = ['settings.html','js/language.js','js/analytics-config.js','js/visitor-counter.js','js/route-feedback.js','js/admin-auth.js','js/settings.js'];
+const V239_ASSETS = ['settings.html','planner.html','spots.html','spot-manager.html','sando-editor.html','js/language.js','js/analytics-config.js','js/visitor-counter.js','js/route-feedback.js','js/admin-auth.js','js/settings.js','js/planner.js','js/spots.js','js/maplibre-bootstrap.js','js/maplibre-bootstrap-legacy.js','images/icons/category-rental.svg'];
 const CDN_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
@@ -26,7 +26,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(V238_ASSETS.map(path => cache.add(new URL(path, self.registration.scope).toString())));
+    await Promise.allSettled(V239_ASSETS.map(path => cache.add(new URL(path, self.registration.scope).toString())));
     const keys = await caches.keys();
     await Promise.all(keys
       .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
@@ -68,7 +68,7 @@ async function preloadVideoLast(client) {
 }
 
 const PRELOAD_CORE = [
-  './index.html', './home.html', './planner.html', './spot-manager.html',
+  './index.html', './home.html', './planner.html', './spot-manager.html', './sando-editor.html',
   './css/style.css', './css/planner.css',
   './js/language.js', './js/home-ui.js', './js/home-boot.js',
   './js/planner.js', './js/map-engine-maplibre.js', './js/maplibre-bootstrap.js', './js/maplibre-bootstrap-legacy.js', './js/spots.js', './js/navigation-pdr.js', './js/planner-weather.js', './js/planner-ambient-light.js',
@@ -83,7 +83,7 @@ const PRELOAD_DATA = ['./data/spots.json', './data/routes.json'];
 const PRELOAD_ICONS = [
   './noicon.svg', './shop.svg', './eat.svg',
   './images/icons/category-all.svg', './images/icons/category-back.svg',
-  './images/icons/category-buy.svg', './images/icons/category-facilities.svg',
+  './images/icons/category-buy.svg', './images/icons/category-rental.svg', './images/icons/category-facilities.svg',
   './images/icons/category-food-shop.svg', './images/icons/category-food.svg',
   './images/icons/category-sightseeing.svg', './images/icons/category-transport.svg',
   './images/icons/current-location.svg', './images/icons/diaper-changing-gray.svg',

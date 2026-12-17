@@ -27,7 +27,7 @@
     const key=String(cfg.supabaseAnonKey||'').trim();
     if(!url||!key) throw new Error('CONFIG');
     if(!(await ensureLibrary())) throw new Error('LIBRARY');
-    client=window.supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    client=window.supabase.createClient(url,key,{auth:{storageKey:'sb-jeuuzedqexhhthtnyepb-auth-token',storage:window.localStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
     return client;
   }
   function makeGate(){
@@ -55,22 +55,35 @@
       if(error){status.textContent=/invalid login credentials/i.test(error.message||'')?t.bad:(error.message||t.network);return false;}
       const admin=await isAdmin(c);
       if(!admin){await c.auth.signOut();status.textContent=t.denied;return false;}
-      gate.remove(); window.dispatchEvent(new CustomEvent('fushimi:admin-ready',{detail:{user:admin}})); return true;
+      localStorage.setItem('fushimi-admin-portal-authenticated','1'); gate.remove(); document.documentElement.classList.remove('fushimi-admin-locked'); window.dispatchEvent(new CustomEvent('fushimi:admin-ready',{detail:{user:admin}})); return true;
     }catch(e){status.textContent=e?.message==='CONFIG'||e?.message==='LIBRARY'?t.config:(e?.message||t.network);return false;}
     finally{btn.disabled=false;btn.textContent=t.login;}
   }
-  async function requireAdmin(){
+  async function requireAdmin(options={}){
+    const showGate = options.showGate !== false;
     if(!document.body){ await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true})); }
+    // The main settings portal owns the login form. It checks an existing
+    // session silently and otherwise shows its single central login panel.
+    let admin = null;
+    try { const c=await getClient(); admin=await isAdmin(c); }
+    catch(e) { if(!showGate) return false; }
+    if(admin){
+      localStorage.setItem('fushimi-admin-portal-authenticated','1');
+      document.documentElement.classList.remove('fushimi-admin-locked');
+      window.dispatchEvent(new CustomEvent('fushimi:admin-ready',{detail:{user:admin}}));
+      return true;
+    }
+    if(!showGate){ localStorage.removeItem('fushimi-admin-portal-authenticated'); return false; }
+    localStorage.removeItem('fushimi-admin-portal-authenticated');
     const gate=makeGate(); gate.style.display='grid'; renderGate(gate,tr().checking);
     document.documentElement.classList.add('fushimi-admin-locked');
     if(!document.getElementById('fushimi-admin-gate-style')){
       const style=document.createElement('style');style.id='fushimi-admin-gate-style';style.textContent=`#fushimiAdminGate{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.fag-backdrop{position:absolute;inset:0;background:linear-gradient(135deg,#201b19e8,#5b2d22e8);backdrop-filter:blur(18px)}.fag-card{position:relative;width:min(430px,100%);padding:30px;border:1px solid #ffffff55;border-radius:30px;background:#fffffff5;box-shadow:0 30px 100px #0007;color:#24201e}.fag-mark{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;background:#f7e5df;font-size:25px}.fag-kicker{margin-top:18px;font-size:10px;letter-spacing:.2em;font-weight:900;color:#a04b36}.fag-card h1{margin:6px 0 5px;font-size:26px;letter-spacing:-.04em}.fag-card>p{margin:0 0 20px;color:#756d68;font-size:13px}.fag-card label{display:block;margin:12px 0}.fag-card label span{display:block;margin:0 0 6px;font-size:12px;font-weight:800}.fag-card input{width:100%;padding:13px 14px;border:1px solid #ddd3cf;border-radius:14px;background:#fff;outline:none}.fag-card input:focus{border-color:#b34a35;box-shadow:0 0 0 4px #b34a3515}.fag-card button{width:100%;margin-top:7px;border:0;border-radius:15px;padding:13px 16px;background:linear-gradient(135deg,#9e3d2f,#c65c38);color:#fff;font-weight:900;cursor:pointer}.fag-card button:disabled{opacity:.6;cursor:wait}.fag-card #fagStatus{min-height:20px;margin:12px 0 0;color:#756d68;font-size:12px;line-height:1.5}`;document.head.appendChild(style);
     }
-    try{const c=await getClient(); const admin=await isAdmin(c); if(admin){gate.remove();document.documentElement.classList.remove('fushimi-admin-locked');window.dispatchEvent(new CustomEvent('fushimi:admin-ready',{detail:{user:admin}}));return true;}}
-    catch(e){renderGate(gate,tr().config);}
     const form=gate.querySelector('#fagForm'); if(!form.dataset.bound){form.dataset.bound='1';form.addEventListener('submit',e=>{e.preventDefault();signIn(gate.querySelector('#fagEmail').value.trim(),gate.querySelector('#fagPassword').value,gate);});}
     return false;
   }
-  window.FushimiAdminAuth={getClient,requireAdmin,isAdmin,logout:async()=>{try{if(client)await client.auth.signOut();else{const c=await getClient();await c.auth.signOut();}location.reload();}catch(e){location.reload();}}};
-  window.FushimiAdminAuthReady=requireAdmin();
+  window.FushimiAdminAuth={getClient,requireAdmin,isAdmin,logout:async()=>{localStorage.removeItem('fushimi-admin-portal-authenticated');try{if(client)await client.auth.signOut();else{const c=await getClient();await c.auth.signOut();}location.reload();}catch(e){location.reload();}}};
+  const isSettingsPortal = /(?:^|\/)settings\.html$/i.test(location.pathname);
+  window.FushimiAdminAuthReady = requireAdmin({showGate:!isSettingsPortal});
 })();

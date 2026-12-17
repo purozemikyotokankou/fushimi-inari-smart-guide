@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Rent">
+  <g fill="none" stroke="#ff9900" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 176c-16 0-29-13-29-29 0-15 12-27 27-29 14-2 27 8 29 21"/>
+    <path d="M283 139c8 5 13 13 13 23 0 18-16 27-35 39-12 8-19 17-20 31"/>
+    <path d="M241 232 67 347c-17 11-9 37 11 37h356c20 0 28-26 11-37L271 232"/>
+  </g>
+</svg>

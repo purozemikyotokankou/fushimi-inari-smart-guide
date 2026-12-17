@@ -76,11 +76,10 @@
             await prepareMapLibre();
             const orderedScripts = [
                 "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
-                "js/language.js?v=224-i18n",
-                "js/spot-translations.js?v=224-i18n",
-                "js/map-engine-maplibre.js?v=226-touch-gesture-compass",
+                "js/language.js?v=239-rental-labels",
+                "js/map-engine-maplibre.js?v=223-terrain-draped-routes",
                 "js/navigation-pdr.js?v=212-cluster-hidden",
-                "js/planner.js?v=229-in-app-star-feedback",
+                "js/planner.js?v=239-rental-filter",
                 "js/planner-weather.js?v=138",
                 "js/planner-ambient-light.js?v=138"
             ];

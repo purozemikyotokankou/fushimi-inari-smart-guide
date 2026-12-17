@@ -44,29 +44,24 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function localized(value) {
-        if (value === null || value === undefined) return "";
-        const lang = String(getLanguage() || "ja").toLowerCase().slice(0, 2);
-        if (typeof value === "object") {
-            const direct = value[lang] || (lang === "zh" ? value["zh-CN"] : "") || value.ja || value.en || value.zh || value.ko;
-            if (direct) return String(direct);
-            const shared = window.getFushimiSpotTranslation?.(value, "name", lang);
-            return shared || "";
+        if (value === null || value === undefined) {
+            return "";
         }
-        const source = String(value);
-        if (lang === "ja") return source;
-        // Existing spot records store Japanese strings. Match the value back to
-        // its canonical record so list cards, popups and detail panels all use
-        // the same shared translation without changing spots.json coordinates.
-        const fields = ["name", "description", "category", "time"];
-        for (const spot of spots) {
-            for (const field of fields) {
-                if (spot && spot[field] !== null && spot[field] !== undefined && String(spot[field]) === source) {
-                    const translated = window.getFushimiSpotTranslation?.(spot, field, lang);
-                    if (translated) return translated;
-                }
-            }
+
+        if (typeof value === "string") {
+            return value;
         }
-        return source;
+
+        const lang = getLanguage();
+
+        return (
+            value[lang] ||
+            value.ja ||
+            value.en ||
+            value.zh ||
+            value.ko ||
+            ""
+        );
     }
 
 
@@ -105,13 +100,23 @@ document.addEventListener("DOMContentLoaded", function () {
             return "scenery";
         }
 
+        // 買う
+        if (["買う", "buy", "shop", "shopping", "store", "souvenir", "gift", "retail"].includes(value.toLowerCase())) {
+            return "buy";
+        }
+
+        // 借りる（着物・浴衣・その他のレンタル）
+        if (["借りる", "レンタル", "着物レンタル", "貸衣装", "貸出", "rental", "rent", "borrow", "kimono", "yukata", "租借", "대여"].includes(value.toLowerCase())) {
+            return "rental";
+        }
+
         // グルメ・飲食店をまとめる
         if (
             [
                 "グルメ",
                 "飲食店",
-                "Restaurant"
-            ].includes(value)
+                "restaurant"
+            ].includes(value.toLowerCase())
         ) {
             return "restaurant";
         }
@@ -143,10 +148,6 @@ document.addEventListener("DOMContentLoaded", function () {
             return "transport";
         }
 
-        if (["買う", "Shopping", "Shop", "buy", "shopping", "store"].includes(value)) {
-            return "shopping";
-        }
-
         return value;
     }
 
@@ -165,7 +166,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 return tSafe("scenery", "景色");
 
             case "restaurant":
-                return tSafe("restaurant", "グルメ");
+                return tSafe("eat", "食べる");
+
+            case "buy":
+                return tSafe("buy", "買う");
+
+            case "rental":
+                return tSafe("rental", "借りる");
 
             case "shrine":
                 return tSafe("shrine", "神社");
@@ -176,14 +183,39 @@ document.addEventListener("DOMContentLoaded", function () {
             case "transport":
                 return tSafe("transport", "交通");
 
-            case "shopping":
-                return tSafe("shopping", "買う");
-
             default:
                 return localized(category);
         }
     }
 
+
+    const RENTAL_SPOT_PATTERN = /着物|きもの|和服|浴衣|貸衣装|着付け|レンタル|貸出|貸し出し|rental|rent|borrow|kimono|yukata|租借|대여/i;
+    const BUY_SPOT_PATTERN = /お土産|土産|土みやげ|売店|物販|商店|雑貨|本舗|honpo|専門店|ショップ|買い物|購入|販売|グッズ|souvenir|shopping|gift\s*shop|retail|store|shop|merchandise/i;
+
+    function getSpotClassificationText(spot) {
+        return [spot?.name, spot?.description, spot?.tags, spot?.keywords, spot?.keyword, spot?.englishName]
+            .map(function (value) {
+                if (Array.isArray(value)) return value.map(localized).join(" ");
+                return localized(value);
+            })
+            .join(" ")
+            .toLowerCase();
+    }
+
+    function getSpotCategoryKey(spot) {
+        const normalized = normalizeCategory(localized(spot?.category));
+        const text = getSpotClassificationText(spot);
+        if (normalized === "rental" || RENTAL_SPOT_PATTERN.test(text)) return "rental";
+        if (normalized === "buy" || BUY_SPOT_PATTERN.test(text)) return "buy";
+        return normalized;
+    }
+
+    function getSpotCategoryLabel(spot) {
+        const key = getSpotCategoryKey(spot);
+        if (key === "rental") return tSafe("rental", "借りる");
+        if (key === "buy") return tSafe("buy", "買う");
+        return getCategoryLabel(spot?.category);
+    }
 
     /* =========================
        マーカー
@@ -436,9 +468,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const matchesCategory =
                 currentCategory === "all" ||
-                normalizeCategory(
-                    spot.category
-                ) === currentCategory;
+                getSpotCategoryKey(spot) === currentCategory;
 
 
             return (
@@ -486,9 +516,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     localized(spot.name);
 
                 const category =
-                    getCategoryLabel(
-                        spot.category
-                    );
+                    getSpotCategoryLabel(spot);
 
                 const description =
                     localized(

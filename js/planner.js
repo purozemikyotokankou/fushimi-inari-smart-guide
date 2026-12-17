@@ -5,8 +5,8 @@
     // BUILD MARKER — V11.2
     // この文字列がConsoleに出れば、このplanner.jsが実行されています。
     // ============================================================
-    window.__FUSHIMI_PLANNER_BUILD__ = "V229-IN-APP-FEEDBACK";
-    console.log("[Fushimi Inari Smart Guide] planner.js V229-IN-APP-FEEDBACK loaded");
+    window.__FUSHIMI_PLANNER_BUILD__ = "V216-DOM-READY-MAP-BOOT";
+    console.log("[Fushimi Inari Smart Guide] planner.js V216-DOM-READY-MAP-BOOT loaded");
 
     // ============================================================
     // 伏見稲荷スマートガイド / planner.js V11 ALL-IN-ONE
@@ -83,8 +83,12 @@
     // 写真を追加したあと true に変更すれば画像表示を有効化できる。
     const ENABLE_PHOTOS = false;
 
-    // V229: 旧GoogleフォームURLは使用しない。
-    const GOOGLE_FORM_URL = "";
+    // Google Form URL
+    // planner.html の body に
+    // data-google-form-url="https://docs.google.com/forms/..."
+    // を付けても設定できる。
+    const GOOGLE_FORM_URL =
+        document.body.dataset.googleFormUrl || "";
 
     const GRAY_COLOR = "#7F878F"; // palette neutral gray
     const PIN_COLOR = "#ff4b00"; // keep the existing Fushimi Inari vermilion pin color
@@ -1260,8 +1264,16 @@
     }
 
     function openGoogleForm() {
-        // V229: 外部フォームへ移動せず、サイト内の星評価を表示する。
-        window.dispatchEvent(new CustomEvent("fushimi:route-feedback-open"));
+
+        const url = getGoogleFormURL();
+
+        if (!url) {
+            alert("GoogleフォームのURLを取得できませんでした。");
+            return false;
+        }
+
+        console.log("Google Form navigation:", url);
+        window.location.assign(url);
         return true;
     }
 
@@ -1357,6 +1369,16 @@
 
         if (
             [
+                "借りる", "レンタル", "着物レンタル", "貸衣装", "貸出",
+                "rental", "rent", "borrow", "kimono rental", "yukata rental",
+                "租借", "대여"
+            ].includes(value)
+        ) {
+            return "rental";
+        }
+
+        if (
+            [
                 "神社",
                 "shrine",
                 "신사"
@@ -1413,6 +1435,7 @@
     // priority over a generic source-data category such as 飲食店.
     const BUY_SPOT_PATTERN = /お土産|土産|土みやげ|売店|物販|商店|雑貨|本舗|honpo|専門店|ショップ|買い物|購入|販売|グッズ|みやげ|souvenir|shopping|gift\s*shop|retail|store|shop|merchandise|购物|纪念品|礼品|商店|판매|기념품|쇼핑|매장/i;
     const EAT_SPOT_PATTERN = /食事|飲食|料理|食堂|カフェ|喫茶|レストラン|ラーメン|そば|うどん|寿司|甘味|スイーツ|food|eat|restaurant|cafe|dining|ramen|noodle|sushi|dessert|餐|吃|咖啡|饮食|식당|음식|카페|식사/i;
+    const RENTAL_SPOT_PATTERN = /着物|きもの|和服|浴衣|貸衣装|着付け|レンタル|貸出|貸し出し|rental|rent|borrow|kimono|yukata|租借|대여/i;
 
     function getSpotClassificationText(spot) {
         const fields = [
@@ -1425,16 +1448,26 @@
         }).join(" ").toLocaleLowerCase();
     }
 
+    function isRentalSpot(spot) {
+        const normalized = normalizeCategory(spot?.category);
+        const rentalCategoryAliases = ["rental", "rent", "borrow", "借りる", "レンタル", "貸衣装", "貸出"];
+        return rentalCategoryAliases.includes(normalized) || RENTAL_SPOT_PATTERN.test(getSpotClassificationText(spot));
+    }
+
     function isBuySpot(spot) {
+        if (isRentalSpot(spot)) return false;
         const normalized = normalizeCategory(spot?.category);
         const shopCategoryAliases = ["buy", "shop", "shopping", "store", "souvenir", "gift", "retail", "物販", "土産", "買う", "ショッピング"];
         return shopCategoryAliases.includes(normalized) || BUY_SPOT_PATTERN.test(getSpotClassificationText(spot));
     }
 
     function getSpotDisplayCategoryLabel(spot) {
+        const language = String(getCurrentLanguage() || "ja").toLowerCase().slice(0, 2);
+        if (isRentalSpot(spot)) {
+            return ({ ja: "借りる", en: "Rent", zh: "租借", ko: "대여" })[language] || "借りる";
+        }
         if (isBuySpot(spot)) {
-            const language = String(getCurrentLanguage() || "ja").toLowerCase().slice(0, 2);
-            return ({ ja: "買う", en: "Shop", zh: "购物", ko: "쇼핑" })[language] || "買う";
+            return ({ ja: "買う", en: "Shop", zh: "购物", ko: "구매" })[language] || "買う";
         }
         const spotCategoryTranslation = getSpotI18nText(spot, "category", getCurrentLanguage());
         return spotCategoryTranslation || getCategoryLabel(spot?.category);
@@ -1452,6 +1485,7 @@
         const fallback = {
             scenery: "景色",
             restaurant: "グルメ",
+            rental: "借りる",
             shrine: "神社",
             hiking: "登山",
             transport: "交通",
@@ -1477,6 +1511,10 @@
                 "restaurant",
                 fallback.restaurant
             );
+        }
+
+        if (normalized === "rental") {
+            return getText("rental", fallback.rental);
         }
 
         if (
@@ -3087,6 +3125,7 @@
             "category-food-shop.svg": "foodShop",
             "category-food.svg": "foodShop",
             "category-buy.svg": "foodShop",
+            "category-rental.svg": "foodShop",
             "category-transport.svg": "transit",
             "category-facilities.svg": "facilities"
         };
@@ -3111,6 +3150,12 @@
             // Actual toilet SVGs are used directly by the map-marker renderer.
             // Keep facilities as the accent-color role for the pin itself.
             return "category-facilities.svg";
+        }
+        // Rental services (especially kimono/yukata rental) are classified
+        // before shop/restaurant text so a name such as "kimono rental shop"
+        // cannot be mistaken for a store.
+        if (isRentalSpot(spot) || category === "rental") {
+            return "category-rental.svg";
         }
         // The Shop choice wins even when spots.json still labels the place as
         // 飲食店. Include 本舗 / Honpo explicitly (Chiikawa Honpo).
@@ -5735,13 +5780,16 @@
 
             let matchesCategory;
             if (isFoodMode) {
-                const classifiedAsBuy = isBuySpot(spot);
-                // Explicit shop signals (including 本舗 / Honpo) win over an
-                // otherwise generic restaurant category copied into spots.json.
-                const isEatSpot = !classifiedAsBuy &&
+                const classifiedAsRental = isRentalSpot(spot);
+                const classifiedAsBuy = !classifiedAsRental && isBuySpot(spot);
+                // Rental/shop signals take priority over generic restaurant text
+                // in older spot records.
+                const isEatSpot = !classifiedAsRental && !classifiedAsBuy &&
                     (normalizedSpotCategory === "restaurant" || EAT_SPOT_PATTERN.test(foodText));
                 matchesCategory = foodFilter === "eat" ? isEatSpot :
-                    foodFilter === "buy" ? classifiedAsBuy : (isEatSpot || classifiedAsBuy);
+                    foodFilter === "buy" ? classifiedAsBuy :
+                    foodFilter === "rental" ? classifiedAsRental :
+                    (isEatSpot || classifiedAsBuy || classifiedAsRental);
             } else {
                 matchesCategory = targetCategory === "all" ||
                     (targetCategory === "sightseeing" && ["scenery", "shrine", "hiking"].includes(normalizedSpotCategory)) ||
@@ -5808,7 +5856,7 @@
 
             if (isFoodOption) {
                 activeCategoryFilter = "__food_shop__";
-                activeFoodFilter = button.dataset.foodFilter === "buy" ? "buy" : "eat";
+                activeFoodFilter = ["buy", "rental"].includes(button.dataset.foodFilter) ? button.dataset.foodFilter : "eat";
                 button.classList.add("active"); // remembers the last choice on the back face
                 foodCategoryTrigger?.classList.add("active");
                 setFoodCategorySwitcherOpen(false);

@@ -1009,7 +1009,7 @@
         }
 
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/analytics-config.js?v=235"></script><script src="js/admin-auth.js?v=235"></script></head>
+</head>
 <body>
 
     <header class="topbar">
@@ -1599,11 +1599,12 @@
                 },
                 {
                     key: "food-shop",
-                    label: "食べる・買う",
+                    label: "買う・食べる・借りる",
                     icon: "category-food-shop.svg",
                     items: [
+                        { key: "買う", label: "買う", icon: "category-buy.svg" },
                         { key: "飲食店", label: "食べる", icon: "category-food.svg" },
-                        { key: "買う", label: "買う", icon: "category-buy.svg" }
+                        { key: "借りる", label: "借りる", icon: "category-rental.svg" }
                     ]
                 },
                 {
@@ -1626,6 +1627,7 @@
             ];
 
             const BUY_SPOT_PATTERN = /お土産|土産|土みやげ|売店|物販|商店|雑貨|本舗|honpo|専門店|ショップ|買い物|購入|販売|グッズ|みやげ|souvenir|shopping|gift\s*shop|retail|store|shop|merchandise/i;
+            const RENTAL_SPOT_PATTERN = /着物|きもの|和服|浴衣|貸衣装|着付け|レンタル|貸出|貸し出し|rental|rent|borrow|kimono|yukata/i;
 
             const $ = id =>
                 document.getElementById(id);
@@ -1831,6 +1833,9 @@
                     "グルメ": "飲食店", "restaurant": "飲食店", "restaurants": "飲食店",
                     "buy": "買う", "shop": "買う", "shopping": "買う", "store": "買う",
                     "souvenir": "買う", "gift": "買う", "retail": "買う",
+                    "rental": "借りる", "rent": "借りる", "borrow": "借りる",
+                    "kimono": "借りる", "yukata": "借りる", "着物レンタル": "借りる",
+                    "レンタル": "借りる", "貸衣装": "借りる", "貸出": "借りる",
                     "transport": "交通",
                     "toilet": "トイレ",
                     "guide": "案内"
@@ -1927,14 +1932,18 @@
 
             function categoryForEditing(spot) {
                 const current = normalizeCategory(spot?.category);
-                const classificationText = [spot?.name, spot?.description, spot?.tags, spot?.keywords]
+                const classificationText = [spot?.name, spot?.englishName, spot?.description, spot?.tags, spot?.keywords, spot?.type, spot?.icon]
                     .map(value => typeof value === "object" && value !== null
                         ? Object.values(value).join(" ")
                         : String(value ?? ""))
                     .join(" ");
 
-                // The current planner classifies souvenir shops by their text even
-                // when old spots.json data still says 飲食店 (e.g. ちいかわ本舗).
+                // Detect rental services from the spot text even when an older
+                // spots.json record still has a generic category such as 飲食店.
+                if (current === "借りる" || RENTAL_SPOT_PATTERN.test(classificationText)) {
+                    return "借りる";
+                }
+                // Preserve the existing souvenir-shop correction (e.g. ちいかわ本舗).
                 if (current === "飲食店" && BUY_SPOT_PATTERN.test(classificationText)) {
                     return "買う";
                 }
