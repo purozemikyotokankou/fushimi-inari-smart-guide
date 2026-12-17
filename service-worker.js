@@ -1,11 +1,11 @@
-/* Fushimi Inari Smart Guide — offline support (v239 buy-eat-rent categories) */
+/* Fushimi Inari Smart Guide — offline support (v241 admin rental category and map icons) */
 'use strict';
 
-const CACHE_NAME = 'fushimi-smart-guide-v239';
+const CACHE_NAME = 'fushimi-smart-guide-v241';
 const CACHE_PREFIX = 'fushimi-smart-guide-';
-const WORKER_VERSION = '239';
+const WORKER_VERSION = '241';
 const VIDEO_PATH = '/videos/fushimi.mp4';
-const V239_ASSETS = ['settings.html','planner.html','spots.html','spot-manager.html','sando-editor.html','js/language.js','js/analytics-config.js','js/visitor-counter.js','js/route-feedback.js','js/admin-auth.js','js/settings.js','js/planner.js','js/spots.js','js/maplibre-bootstrap.js','js/maplibre-bootstrap-legacy.js','images/icons/category-rental.svg'];
+const V241_ASSETS = ['settings.html','planner.html','spots.html','spot-manager.html','sando-editor.html','js/language.js','js/analytics-config.js','js/visitor-counter.js','js/route-feedback.js','js/admin-auth.js','js/settings.js','js/planner.js','js/spots.js','js/maplibre-bootstrap.js','js/maplibre-bootstrap-legacy.js','images/icons/category-rental.svg','css/planner.css'];
 const CDN_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
@@ -26,7 +26,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(V239_ASSETS.map(path => cache.add(new URL(path, self.registration.scope).toString())));
+    await Promise.allSettled(V241_ASSETS.map(path => cache.add(new URL(path, self.registration.scope).toString())));
     const keys = await caches.keys();
     await Promise.all(keys
       .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
