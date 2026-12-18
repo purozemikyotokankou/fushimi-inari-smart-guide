@@ -1,11 +1,11 @@
-/* Fushimi Inari Smart Guide — offline support (v248 native map compass and GPS-only controls) */
+/* Fushimi Inari Smart Guide — V249 CARTO key load + Leaflet fallback */
 'use strict';
 
-const CACHE_NAME = 'fushimi-smart-guide-v248';
+const CACHE_NAME = 'fushimi-smart-guide-v249';
 const CACHE_PREFIX = 'fushimi-smart-guide-';
-const WORKER_VERSION = '248';
+const WORKER_VERSION = '249';
 const VIDEO_PATH = '/videos/fushimi.mp4';
-const V248_ASSETS = ['settings.html','planner.html','spots.html','spot-manager.html','sando-editor.html','js/language.js','js/analytics-config.js','js/visitor-counter.js','js/route-feedback.js','js/spot-translations.js','js/admin-auth.js','js/settings.js','js/planner.js','js/spots.js','js/maplibre-bootstrap.js','js/maplibre-bootstrap-legacy.js','images/icons/category-all.svg','images/icons/category-back.svg','images/icons/category-buy.svg','images/icons/category-facilities.svg','images/icons/category-food-shop.svg','images/icons/category-food.svg','images/icons/category-rental.svg','images/icons/category-sightseeing.svg','images/icons/category-transport.svg','css/planner.css','css/category-selected-white-v245.css','css/navigation-app-mode-v247.css','css/map-controls-v248.css','js/map-engine-maplibre.js','js/navigation-pdr.js'];
+const V249_ASSETS = ['settings.html','planner.html','spots.html','spot-manager.html','sando-editor.html','js/language.js','js/analytics-config.js','js/visitor-counter.js','js/route-feedback.js','js/spot-translations.js','js/admin-auth.js','js/settings.js','js/planner.js','planner-map-config.js','js/spots.js','js/maplibre-bootstrap.js','js/maplibre-bootstrap-legacy.js','images/icons/category-all.svg','images/icons/category-back.svg','images/icons/category-buy.svg','images/icons/category-facilities.svg','images/icons/category-food-shop.svg','images/icons/category-food.svg','images/icons/category-rental.svg','images/icons/category-sightseeing.svg','images/icons/category-transport.svg','css/planner.css','css/category-selected-white-v245.css','css/navigation-app-mode-v247.css','js/map-engine-maplibre.js','js/navigation-pdr.js'];
 const CDN_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
@@ -26,7 +26,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(V248_ASSETS.map(path => cache.add(new URL(path, self.registration.scope).toString())));
+    await Promise.allSettled(V249_ASSETS.map(path => cache.add(new URL(path, self.registration.scope).toString())));
     const keys = await caches.keys();
     await Promise.all(keys
       .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
@@ -69,9 +69,9 @@ async function preloadVideoLast(client) {
 
 const PRELOAD_CORE = [
   './index.html', './home.html', './planner.html', './spot-manager.html', './sando-editor.html',
-  './css/style.css', './css/planner.css', './css/category-selected-white-v245.css', './css/navigation-app-mode-v247.css', './css/map-controls-v248.css',
+  './css/style.css', './css/planner.css', './css/category-selected-white-v245.css', './css/navigation-app-mode-v247.css', 
   './js/language.js', './js/spot-translations.js', './js/home-ui.js', './js/home-boot.js',
-  './js/planner.js', './js/map-engine-maplibre.js', './js/navigation-pdr.js', './js/maplibre-bootstrap.js', './js/maplibre-bootstrap-legacy.js', './js/spots.js', './js/planner-weather.js', './js/planner-ambient-light.js',
+  './js/planner.js', './planner-map-config.js', './js/map-engine-maplibre.js', './js/navigation-pdr.js', './js/maplibre-bootstrap.js', './js/maplibre-bootstrap-legacy.js', './js/spots.js', './js/planner-weather.js', './js/planner-ambient-light.js',
   './js/liquid-cursor.js', './js/app-boot.js',
   './service-worker.js',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',

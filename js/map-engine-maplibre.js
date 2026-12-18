@@ -1782,37 +1782,6 @@
                 fadeDuration: 0,
                 cancelPendingTileRequestsWhileZooming: true
             });
-
-            // V248: standard map controls (compass + zoom) like Google/Apple Maps.
-            // The compass only resets the map bearing to north; it does not read
-            // motion/orientation sensors and never requests that permission.
-            if (typeof window.maplibregl.NavigationControl === "function" &&
-                typeof mapLibreMap.addControl === "function") {
-                const navigationControl = new window.maplibregl.NavigationControl({
-                    showCompass: true,
-                    showZoom: true,
-                    visualizePitch: false
-                });
-                mapLibreMap.addControl(navigationControl, "top-right");
-                const controlRoot = container.querySelector(".maplibregl-ctrl-top-right");
-                if (controlRoot) {
-                    const compassButton = controlRoot.querySelector(".maplibregl-ctrl-compass");
-                    if (compassButton) {
-                        compassButton.title = "北を上に戻す";
-                        compassButton.setAttribute("aria-label", "北を上に戻す");
-                    }
-                    const zoomInButton = controlRoot.querySelector(".maplibregl-ctrl-zoom-in");
-                    if (zoomInButton) {
-                        zoomInButton.title = "拡大";
-                        zoomInButton.setAttribute("aria-label", "拡大");
-                    }
-                    const zoomOutButton = controlRoot.querySelector(".maplibregl-ctrl-zoom-out");
-                    if (zoomOutButton) {
-                        zoomOutButton.title = "縮小";
-                        zoomOutButton.setAttribute("aria-label", "縮小");
-                    }
-                }
-            }
             enableFreeMapMovement();
 
             function handleMapStyleReady() {
