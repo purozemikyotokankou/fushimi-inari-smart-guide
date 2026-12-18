@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#f5f5f7">
     <title data-i18n="appTitle">伏見稲荷スマートガイド</title>
-    <!-- V226: gesture-controlled 2D/3D pitch, two-finger map rotation, and north-reset compass. -->
+    <!-- V248: MapLibre compass resets north; zoom and location controls are GPS-only. -->
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
@@ -113,7 +113,8 @@
 }
 </style>
     <link rel="stylesheet" href="css/category-selected-white-v245.css?v=245-white-icons">
-    <link rel="stylesheet" href="css/navigation-app-mode-v246.css?v=246-mobile-controls">
+    <link rel="stylesheet" href="css/navigation-app-mode-v247.css?v=247-gps-only">
+    <link rel="stylesheet" href="css/map-controls-v248.css?v=248-north-compass">
 </head>
 
 <body class="planner-page" data-color-theme="universal-design-v48">
@@ -212,11 +213,9 @@
                                 <small data-i18n="creditOSRMDescription">伏見稲荷エリア外などで、アプリ内の参道データを補う場合にOSRMの公開ルーティングサービスを利用します。</small>
                             </li>
                             <li>
-                                <strong data-i18n="creditLocationTitle">現在地・端末センサー：</strong>
-                                <a href="https://developer.mozilla.org/docs/Web/API/Geolocation_API" target="_blank" rel="noopener noreferrer">Geolocation API</a> ·
-                                <a href="https://developer.mozilla.org/docs/Web/API/DeviceMotionEvent" target="_blank" rel="noopener noreferrer">DeviceMotionEvent</a> ·
-                                <a href="https://developer.mozilla.org/docs/Web/API/DeviceOrientationEvent" target="_blank" rel="noopener noreferrer">DeviceOrientationEvent</a>
-                                <small data-i18n="creditLocationDescription">端末・ブラウザ標準の位置情報、歩行・方位センサー機能を使用します。利用可否と精度は端末・ブラウザに依存します。</small>
+                                <strong data-i18n="creditLocationTitle">現在地：</strong>
+                                <a href="https://developer.mozilla.org/docs/Web/API/Geolocation_API" target="_blank" rel="noopener noreferrer">Geolocation API</a>
+                                <small data-i18n="creditLocationDescription">端末・ブラウザ標準のGPS位置情報を使用します。利用には位置情報の許可が必要で、精度は端末・通信環境に依存します。</small>
                             </li>
                             <li>
                                 <strong data-i18n="creditTimetableTitle">駅の時刻表（外部公式ページへのリンク）：</strong>
@@ -468,8 +467,8 @@
 </main>
 
 <!-- V6 is loaded as an ES module. The bootstrap preserves the legacy global-script order. -->
-<script type="module" src="js/maplibre-bootstrap.js?v=246-mobile-controls"></script>
-<script nomodule defer src="js/maplibre-bootstrap-legacy.js?v=246-mobile-controls"></script>
+<script type="module" src="js/maplibre-bootstrap.js?v=248-north-compass"></script>
+<script nomodule defer src="js/maplibre-bootstrap-legacy.js?v=248-north-compass"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         const links = document.querySelectorAll(".planner-site-header nav a");

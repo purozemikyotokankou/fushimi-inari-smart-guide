@@ -8,8 +8,8 @@
         "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
         "js/language.js?v=245-spot-translations",
         "js/spot-translations.js?v=245",
-        "js/map-engine-maplibre.js?v=223-terrain-draped-routes",
-        "js/planner.js?v=246-mobile-controls",
+        "js/map-engine-maplibre.js?v=248-north-compass",
+        "js/planner.js?v=247-gps-only",
         "js/planner-weather.js?v=138",
         "js/planner-ambient-light.js?v=138"
     ];

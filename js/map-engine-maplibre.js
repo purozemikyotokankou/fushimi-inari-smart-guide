@@ -1,4 +1,4 @@
-/* Fushimi Inari Smart Guide — MapLibre 3D map bridge (v226 2D/3D gestures + compass)
+/* Fushimi Inari Smart Guide — MapLibre 3D map bridge (v221 kamaboko roof + v219 top-down pitch)
  * MapLibre owns the base-map camera; one shared pointer/wheel controller handles drag and pinch.
  * Existing Leaflet vector panes are projected onto the same camera plane with a
  * projective transform. Visible spot pins use one isolated proxy per marker; the
@@ -16,11 +16,13 @@
     const MAX_LEAFLET_ZOOM = 24;
     const MAX_MAPLIBRE_ZOOM = MAX_LEAFLET_ZOOM - LEAFLET_ZOOM_OFFSET;
     const DEFAULT_ZOOM = 17;
-    // 初期表示は3Dの45°。2本指の上下スワイプで2D(0°)〜3D(45°)を連続調整する。
-    // 地図の回転は2本指のひねりで操作し、コンパスから北向きへ戻せる。
-    const DEFAULT_PITCH = 45;
-    const MIN_AUTO_PITCH = 0;
-    const MAX_AUTO_PITCH = 45;
+    // カメラ角度は45°で固定。MapLibreのpitch制限も同じ値にして、
+    // 地図のパン・ズーム中やナビ中にも角度が変化しないようにする。
+    // ドラッグ・ホイール・ピンチによる地図移動は引き続き有効。
+    const FIXED_PITCH = 45;
+    const DEFAULT_PITCH = FIXED_PITCH;
+    const MIN_AUTO_PITCH = FIXED_PITCH;
+    const MAX_AUTO_PITCH = FIXED_PITCH;
     const TERRAIN_SOURCE_ID = "fushimi-terrain-dem";
     const HILLSHADE_LAYER_ID = "fushimi-terrain-hillshade";
     const TERRAIN_TILE_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
@@ -67,14 +69,6 @@
     let terrainInitialIdleSeen = false;
     const TERRAIN_FIRST_FRAME_TIMEOUT_MS = 24000;
 
-    function mapText(key, fallback) {
-        try {
-            const translated = typeof window.t === "function" ? window.t(key) : "";
-            if (translated && translated !== key) return translated;
-        } catch (_) {}
-        return fallback;
-    }
-
     const status = () => document.getElementById("maplibreStatus");
     const statusText = () => document.getElementById("maplibreStatusText");
     const retryButton = () => document.getElementById("maplibreRetry");
@@ -115,7 +109,7 @@
         }
         if (statusText()) statusText().textContent = message;
         if (retryButton()) retryButton().hidden = !canRetry;
-        node.setAttribute("aria-label", message || mapText("mapStatusLoading", "伏見稲荷の地図を読み込んでいます"));
+        node.setAttribute("aria-label", message || "伏見稲荷の地図を読み込んでいます");
         node.classList.remove("is-leaving");
         node.hidden = false;
         node.classList.toggle("is-error", !!canRetry);
@@ -164,11 +158,7 @@
     let mapGestureMode = "idle";
     let mapGestureLastDistance = 0;
     let mapGestureLastMidpoint = null;
-    let mapGestureLastAngle = 0;
     let mapGestureNotified = false;
-    let compassControl = null;
-    let compassNeedle = null;
-    let compassButton = null;
 
     function getMapGestureSurface(target) {
         const element = target instanceof Element ? target : target?.parentElement;
@@ -190,12 +180,10 @@
         try { mapLibreMap.scrollZoom?.[method]?.(); } catch (_) {}
         try { mapLibreMap.doubleClickZoom?.[method]?.(); } catch (_) {}
         try { mapLibreMap.touchZoomRotate?.[method]?.(); } catch (_) {}
-        try { mapLibreMap.touchPitch?.[method]?.(); } catch (_) {}
-        try { mapLibreMap.dragRotate?.[method]?.(); } catch (_) {}
-        if (enabled) {
-            // Pinch = zoom, finger twist = rotate, two-finger vertical drag = pitch.
-            try { mapLibreMap.touchZoomRotate?.enableRotation?.(); } catch (_) {}
-        }
+        try { mapLibreMap.touchZoomRotate?.disableRotation?.(); } catch (_) {}
+        try { mapLibreMap.touchPitch?.disable?.(); } catch (_) {}
+        try { mapLibreMap.dragRotate?.disable?.(); } catch (_) {}
+        try { mapLibreMap.keyboard?.disableRotation?.(); } catch (_) {}
     }
 
     function clampGestureZoom(zoom) {
@@ -214,17 +202,6 @@
 
     function mapGestureDistance(a, b) {
         return Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
-    }
-
-    function mapGestureAngle(a, b) {
-        return Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
-    }
-
-    function normalizeGestureAngleDelta(value) {
-        let delta = value;
-        while (delta > 180) delta -= 360;
-        while (delta < -180) delta += 360;
-        return delta;
     }
 
     function applyMapGesturePan(dx, dy) {
@@ -265,7 +242,6 @@
             mapGestureMode = "pinch";
             mapGestureLastDistance = mapGestureDistance(points[0], points[1]);
             mapGestureLastMidpoint = mapGestureMidpoint(points[0], points[1]);
-            mapGestureLastAngle = mapGestureAngle(points[0], points[1]);
         } else {
             mapGestureMode = "pan";
         }
@@ -283,7 +259,6 @@
             const points = Array.from(mapGesturePointers.values()).slice(0, 2);
             const currentDistance = mapGestureDistance(points[0], points[1]);
             const currentMidpoint = mapGestureMidpoint(points[0], points[1]);
-            const currentAngle = mapGestureAngle(points[0], points[1]);
             if (mapGestureLastDistance > 0) {
                 const zoomDelta = Math.log2(currentDistance / mapGestureLastDistance);
                 const rect = document.getElementById("map")?.getBoundingClientRect();
@@ -296,35 +271,15 @@
                     try { mapLibreMap.zoomTo(nextZoom, { around, duration: 0, animate: false }); } catch (_) {}
                     if (!mapGestureNotified) { notifyUserMapGesture(); mapGestureNotified = true; }
                 }
-
-                if (mapGestureLastAngle || mapGestureLastAngle === 0) {
-                    const angleDelta = normalizeGestureAngleDelta(currentAngle - mapGestureLastAngle);
-                    if (Math.abs(angleDelta) > 0.12) {
-                        // Screen-space clockwise finger twist rotates the map in the same visual direction.
-                        const nextBearing = mapLibreMap.getBearing() - angleDelta;
-                        try { mapLibreMap.rotateTo(nextBearing, { duration: 0, essential: true }); } catch (_) {}
-                        if (!mapGestureNotified) { notifyUserMapGesture(); mapGestureNotified = true; }
-                    }
-                }
-
                 if (mapGestureLastMidpoint) {
-                    const dx = currentMidpoint.x - mapGestureLastMidpoint.x;
-                    const dy = currentMidpoint.y - mapGestureLastMidpoint.y;
-                    // Dominant vertical two-finger movement changes 2D/3D pitch;
-                    // horizontal movement still pans the map. A pinch can be combined with either.
-                    if (Math.abs(dy) > 1.1 && Math.abs(dy) > Math.abs(dx) * 1.18) {
-                        const nextPitch = Math.max(MIN_AUTO_PITCH, Math.min(MAX_AUTO_PITCH, mapLibreMap.getPitch() - dy * 0.20));
-                        try { mapLibreMap.setPitch(nextPitch); } catch (_) {}
-                        if (Math.abs(dx) > 0.8) applyMapGesturePan(dx, 0);
-                        if (!mapGestureNotified) { notifyUserMapGesture(); mapGestureNotified = true; }
-                    } else if (Math.abs(dx) > 0.8 || Math.abs(dy) > 0.8) {
-                        applyMapGesturePan(dx, dy);
-                    }
+                    applyMapGesturePan(
+                        currentMidpoint.x - mapGestureLastMidpoint.x,
+                        currentMidpoint.y - mapGestureLastMidpoint.y
+                    );
                 }
             }
             mapGestureLastDistance = currentDistance;
             mapGestureLastMidpoint = currentMidpoint;
-            mapGestureLastAngle = currentAngle;
             points.forEach((point) => {
                 if (Math.hypot(point.x - point.startX, point.y - point.startY) > 5) {
                     point.moved = true;
@@ -365,7 +320,6 @@
             const points = Array.from(mapGesturePointers.values()).slice(0, 2);
             mapGestureLastDistance = mapGestureDistance(points[0], points[1]);
             mapGestureLastMidpoint = mapGestureMidpoint(points[0], points[1]);
-            mapGestureLastAngle = mapGestureAngle(points[0], points[1]);
             mapGestureMode = "pinch";
         } else if (mapGesturePointers.size === 1) {
             const remaining = Array.from(mapGesturePointers.values())[0];
@@ -376,12 +330,10 @@
             mapGestureMode = "pan";
             mapGestureLastDistance = 0;
             mapGestureLastMidpoint = null;
-            mapGestureLastAngle = 0;
         } else {
             mapGestureMode = "idle";
             mapGestureLastDistance = 0;
             mapGestureLastMidpoint = null;
-            mapGestureLastAngle = 0;
             document.getElementById("map")?.classList.remove("is-manual-map-dragging");
             enableFreeMapMovement();
         }
@@ -1364,9 +1316,10 @@
         }
     }
 
-    // 2D/3Dの傾きはユーザー操作で決める。地図移動やタイル読込で自動上書きしない。
-    // 既存イベントとの互換性のため関数だけ残す。
+    // 角度は固定値のため、建物密度による自動角度変更は行わない。
+    // 既存イベントからの呼び出し互換性を保つため関数だけ残す。
     function scheduleAutomaticPitch() {
+        // minPitch / maxPitch と setPitch() も45°に固定済み。
         return;
     }
 
@@ -1482,7 +1435,7 @@
         console.warn("[Fushimi Map] Fixed 3D terrain could not be enabled:", error);
         // DEMが使えない場合だけ、傾斜カメラのベースマップへフォールバックする。
         setMapSurfaceReady(true);
-        showStatus(mapText("mapStatusTerrainError", "地形データを読み込めませんでした。地図は表示しています。通信環境を確認して再読み込みしてください。"), true);
+        showStatus("地形データを読み込めませんでした。地図は表示しています。通信環境を確認して再読み込みしてください。", true);
     }
 
     function enableFixedTerrain() {
@@ -1718,7 +1671,8 @@
     }
 
     // MapLibreの地図操作を常時有効にする。
-    // 地図の表示範囲を固定せず、パン・ズーム・2D/3D傾き・回転をユーザーに任せる。
+    // 地図の表示範囲を固定せず、パン・ズームはユーザーに任せる。
+    // カメラ角度だけ45°に固定し、北向きは維持する。
     function enableFreeMapMovement() {
         if (!mapLibreMap) return;
         try { mapLibreMap.setMaxBounds(null); } catch (_) {}
@@ -1740,72 +1694,6 @@
             canvas.style.touchAction = "none";
             canvas.style.cursor = "grab";
         }
-    }
-
-    function compassLanguage() {
-        const language = String(document.getElementById("languageSelect")?.value ||
-            localStorage.getItem("language") || document.documentElement.lang || "ja").toLowerCase().slice(0, 2);
-        const labels = {
-            ja: "地図を北向きに戻す",
-            en: "Reset map to north",
-            zh: "将地图恢复为北向上",
-            ko: "지도를 북쪽 위로 되돌리기"
-        };
-        return labels[language] || labels.ja;
-    }
-
-    function updateCompassControl() {
-        if (!mapLibreMap || !compassNeedle || !compassButton) return;
-        const bearing = Number(mapLibreMap.getBearing()) || 0;
-        compassNeedle.style.transform = `rotate(${-bearing}deg)`;
-        compassButton.classList.toggle("is-north-up", Math.abs(bearing) < 0.8);
-        compassButton.setAttribute("aria-label", compassLanguage());
-        compassButton.title = `${compassLanguage()} (${Math.round(((bearing % 360) + 360) % 360)}°)`;
-    }
-
-    function installCompassControl() {
-        const mapRoot = document.getElementById("map");
-        if (!mapRoot || mapRoot.querySelector(".fushimi-map-compass-control")) return;
-
-        compassControl = document.createElement("div");
-        compassControl.className = "fushimi-map-compass-control";
-        compassControl.innerHTML = `
-            <button type="button" class="fushimi-map-compass-button" aria-label="${compassLanguage()}" title="${compassLanguage()}">
-                <svg class="fushimi-map-compass-svg" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-                    <circle class="fushimi-compass-ring" cx="24" cy="24" r="21" />
-                    <g class="fushimi-compass-needle">
-                        <text class="fushimi-compass-north-label" x="24" y="11.5" text-anchor="middle">N</text>
-                        <path class="fushimi-compass-north" d="M24 13 L30.5 27 L24 23.5 L17.5 27 Z" />
-                        <path class="fushimi-compass-south" d="M24 35 L17.5 21 L24 24.5 L30.5 21 Z" />
-                    </g>
-                    <circle class="fushimi-compass-center" cx="24" cy="24" r="2.2" />
-                </svg>
-            </button>`;
-        compassButton = compassControl.querySelector("button");
-        compassNeedle = compassControl.querySelector(".fushimi-compass-needle");
-        compassButton.addEventListener("pointerdown", (event) => event.stopPropagation());
-        compassButton.addEventListener("click", (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            if (!mapLibreMap) return;
-            programmaticCameraMove = true;
-            try {
-                mapLibreMap.resetNorth({ duration: 560, essential: true });
-            } catch (_) {
-                mapLibreMap.rotateTo(0, { duration: 560, essential: true });
-            }
-            mapLibreMap.once("moveend", function () {
-                programmaticCameraMove = false;
-                updateCompassControl();
-            });
-            window.setTimeout(function () {
-                programmaticCameraMove = false;
-                updateCompassControl();
-            }, 1050);
-        });
-        mapRoot.appendChild(compassControl);
-        document.getElementById("languageSelect")?.addEventListener("change", updateCompassControl);
-        updateCompassControl();
     }
 
     function createMap() {
@@ -1841,24 +1729,24 @@
                 terrainReadyPollTimer = 0;
                 setMapSurfaceReady(false);
                 resetMapLoadProgress();
-                showStatus(mapText("mapStatusReloading", "地図を再読み込みしています…"), false);
+                showStatus("地図を再読み込みしています…", false);
                 if (loadTimeoutId) window.clearTimeout(loadTimeoutId);
                 mapLibreMap.setStyle(STYLE_URL);
                 loadTimeoutId = window.setTimeout(function () {
-                    if (!loaded) showStatus(mapText("mapStatusRetry", "地図を読み込めません。通信環境を確認してください。"), true);
+                    if (!loaded) showStatus("地図を読み込めません。通信環境を確認してください。", true);
                 }, 18000);
             });
         }
 
         if (!window.maplibregl || typeof window.maplibregl.Map !== "function") {
-            showStatus(mapText("mapStatusInitError", "地図を起動できませんでした。通信環境を確認して再読み込みしてください。"), true);
+            showStatus("地図を起動できませんでした。通信環境を確認して再読み込みしてください。", true);
             return null;
         }
 
         try {
             setMapSurfaceReady(false);
             resetMapLoadProgress();
-            showStatus(mapText("mapStatusLoading", "地図を準備しています…"), false);
+            showStatus("地図を準備しています…", false);
             if (loadTimeoutId) window.clearTimeout(loadTimeoutId);
             mapLibreMap = new window.maplibregl.Map({
                 container,
@@ -1876,14 +1764,13 @@
                 scrollZoom: true,
                 doubleClickZoom: true,
                 touchZoomRotate: true,
-                touchPitch: true,
                 pitch: DEFAULT_PITCH,
                 bearing: 0,
                 minPitch: MIN_AUTO_PITCH,
                 maxPitch: MAX_AUTO_PITCH,
-                bearingSnap: 6,
-                dragRotate: true,
-                pitchWithRotate: true,
+                dragRotate: false,
+                pitchWithRotate: false,
+                touchPitch: false,
                 attributionControl: { compact: false },
                 renderWorldCopies: false,
                 cooperativeGestures: false,
@@ -1895,7 +1782,37 @@
                 fadeDuration: 0,
                 cancelPendingTileRequestsWhileZooming: true
             });
-            installCompassControl();
+
+            // V248: standard map controls (compass + zoom) like Google/Apple Maps.
+            // The compass only resets the map bearing to north; it does not read
+            // motion/orientation sensors and never requests that permission.
+            if (typeof window.maplibregl.NavigationControl === "function" &&
+                typeof mapLibreMap.addControl === "function") {
+                const navigationControl = new window.maplibregl.NavigationControl({
+                    showCompass: true,
+                    showZoom: true,
+                    visualizePitch: false
+                });
+                mapLibreMap.addControl(navigationControl, "top-right");
+                const controlRoot = container.querySelector(".maplibregl-ctrl-top-right");
+                if (controlRoot) {
+                    const compassButton = controlRoot.querySelector(".maplibregl-ctrl-compass");
+                    if (compassButton) {
+                        compassButton.title = "北を上に戻す";
+                        compassButton.setAttribute("aria-label", "北を上に戻す");
+                    }
+                    const zoomInButton = controlRoot.querySelector(".maplibregl-ctrl-zoom-in");
+                    if (zoomInButton) {
+                        zoomInButton.title = "拡大";
+                        zoomInButton.setAttribute("aria-label", "拡大");
+                    }
+                    const zoomOutButton = controlRoot.querySelector(".maplibregl-ctrl-zoom-out");
+                    if (zoomOutButton) {
+                        zoomOutButton.title = "縮小";
+                        zoomOutButton.setAttribute("aria-label", "縮小");
+                    }
+                }
+            }
             enableFreeMapMovement();
 
             function handleMapStyleReady() {
@@ -1910,7 +1827,7 @@
                 if (loadTimeoutId) window.clearTimeout(loadTimeoutId);
                 loadTimeoutId = 0;
                 container.classList.add("is-maplibre-loaded");
-                showStatus(mapText("mapStatusFinishing", "地図を仕上げています…"), false);
+                showStatus("地図を仕上げています…", false);
                 add3DBuildings();
                 addMarkerProjectionReferenceLayer();
                 // スタイル再読込後もドラッグ移動・ズームを必ず有効化する。
@@ -1921,7 +1838,7 @@
                 scheduleOverlayProjection();
             }
 
-            // 2本指の上下で2D/3D、ひねりで回転。初期表示だけ45°にする。
+            // カメラ角度は45°固定。ピンチズーム・ドラッグ移動は引き続き使用可能。
             enableFreeMapMovement();
 
             mapLibreMap.on("load", function () {
@@ -1938,7 +1855,7 @@
                 console.warn("[Fushimi Map Test] MapLibre error:", message || event);
             });
             loadTimeoutId = window.setTimeout(function () {
-                if (!loaded) showStatus(mapText("mapStatusRetry", "地図を読み込めません。通信環境を確認して再読み込みしてください。"), true);
+                if (!loaded) showStatus("地図を読み込めません。通信環境を確認して再読み込みしてください。", true);
             }, 18000);
 
             const mapRoot = document.getElementById("map");
@@ -1951,8 +1868,6 @@
                 scheduleSmoothBuildingRefresh(320);
             });
             mapLibreMap.on("dragstart", notifyUserMapGesture);
-            mapLibreMap.on("rotate", updateCompassControl);
-            mapLibreMap.on("move", updateCompassControl);
             mapLibreMap.on("rotatestart", notifyUserMapGesture);
             mapLibreMap.on("pitchstart", notifyUserMapGesture);
             mapLibreMap.on("zoomstart", notifyUserMapGesture);
@@ -1962,7 +1877,7 @@
             mapLibreMap.on("terrain", scheduleOverlayProjection);
             mapLibreMap.on("idle", function () {
                 scheduleOverlayProjection();
-                // 建物タイル読み込み後も現在のユーザー指定角度を維持する。
+                // 建物タイル読み込み後も45°固定を維持する（角度の自動変更はしない）。
                 scheduleAutomaticPitch(120);
                 // Three.js側のかまぼこ型屋根も、タイルがそろったタイミングで更新する。
                 scheduleSmoothBuildingRefresh(180);
@@ -1971,7 +1886,7 @@
             return mapLibreMap;
         } catch (error) {
             console.error("[Fushimi Map Test] MapLibre initialization failed:", error);
-            showStatus(mapText("mapStatusWebglError", "このブラウザでは新しい地図を起動できませんでした。WebGL対応ブラウザか通信環境を確認して再読み込みしてください。"), true);
+            showStatus("このブラウザでは新しい地図を起動できませんでした。WebGL対応ブラウザか通信環境を確認して再読み込みしてください。", true);
             return null;
         }
     }
@@ -2254,7 +2169,7 @@
             center: coordinate,
             zoom: Number.isFinite(location.zoom) ? location.zoom - LEAFLET_ZOOM_OFFSET : mapLibreMap.getZoom(),
             offset: getCameraOffsetForPoint(location.targetPoint),
-            // 現在の地図回転・傾きを尊重し、現在地追従で勝手に北向きへ戻さない。
+            bearing: 0,
             duration,
             essential: true
         };
@@ -2265,7 +2180,7 @@
     }
 
     function setNavigationMode() {
-        // 既存ナビは開始時に北向きへ整える。画面上のコンパスでも随時復帰できる。
+        // ナビの開始・終了でも45°固定を維持する。
         if (!mapLibreMap) return;
         if (Math.abs(mapLibreMap.getBearing()) > 0.1) {
             programmaticCameraMove = true;
@@ -2278,7 +2193,10 @@
     function setPitch(value) {
         if (!mapLibreMap) return false;
         const requested = Number(value);
-        if (!Number.isFinite(requested)) return false;
+        if (!Number.isFinite(requested)) {
+            scheduleAutomaticPitch(0);
+            return true;
+        }
         const pitch = Math.max(MIN_AUTO_PITCH, Math.min(MAX_AUTO_PITCH, requested));
         programmaticCameraMove = true;
         mapLibreMap.easeTo({ pitch, duration: 450, essential: true });
@@ -2302,7 +2220,7 @@
         fitBounds,
         followLocation,
         setNavigationMode,
-        // 互換用API。0°(2D)〜45°(3D)の範囲で角度を設定する。
+        // 互換用API。呼び出し元の値にかかわらずカメラ角度は45°固定。
         setPitch
     };
 })();
