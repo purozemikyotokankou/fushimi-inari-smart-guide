@@ -1,0 +1,372 @@
+/* V252 — cleaner map credits and map-app navigation layout. */
+
+/* Map attribution stays available via MapLibre's compact, expandable © control. */
+#maplibreBase .maplibregl-ctrl-bottom-right {
+  z-index: 1800 !important;
+  right: 10px !important;
+  bottom: 10px !important;
+}
+#maplibreBase .maplibregl-ctrl-attrib {
+  max-width: min(76vw, 360px) !important;
+  border: 1px solid rgba(255,255,255,.82) !important;
+  border-radius: 12px !important;
+  background: rgba(255,255,255,.90) !important;
+  color: #344039 !important;
+  box-shadow: 0 4px 14px rgba(24,35,29,.13) !important;
+  font: 600 9px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+}
+#maplibreBase .maplibregl-ctrl-attrib a { color: #315c83 !important; }
+#maplibreBase .maplibregl-ctrl-attrib-button {
+  width: 28px !important;
+  height: 26px !important;
+  opacity: .9;
+}
+
+/* One compact source button at lower left; its expanded panel is grouped by topic. */
+.planner-data-credits {
+  position: absolute !important;
+  z-index: 1700 !important;
+  left: 12px !important;
+  right: auto !important;
+  bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  max-width: calc(100vw - 24px) !important;
+  color: #344039 !important;
+  font: 650 11px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+.planner-data-credits > summary {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-height: 32px !important;
+  padding: 6px 11px !important;
+  border: 1px solid rgba(255,255,255,.94) !important;
+  border-radius: 999px !important;
+  background: rgba(255,255,255,.94) !important;
+  color: #36443b !important;
+  box-shadow: 0 4px 14px rgba(20,30,24,.13) !important;
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  cursor: pointer !important;
+  list-style: none !important;
+  user-select: none;
+}
+.planner-data-credits > summary::-webkit-details-marker { display: none !important; }
+.planner-data-credits > summary:focus-visible { outline: 2px solid #b83e36 !important; outline-offset: 3px !important; }
+.planner-data-credits-panel {
+  position: absolute !important;
+  left: 0 !important;
+  right: auto !important;
+  bottom: calc(100% + 9px) !important;
+  width: min(560px, calc(100vw - 24px)) !important;
+  max-height: min(62vh, 540px) !important;
+  box-sizing: border-box !important;
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  padding: 15px !important;
+  border: 1px solid rgba(255,255,255,.96) !important;
+  border-radius: 20px !important;
+  background: rgba(250,251,249,.97) !important;
+  color: #29362f !important;
+  box-shadow: 0 16px 44px rgba(12,24,18,.22), inset 0 1px 0 #fff !important;
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+}
+.planner-data-credits-panel h2 {
+  margin: 0 0 11px !important;
+  color: #223229 !important;
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+  font-weight: 900 !important;
+}
+.map-credit-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0,1fr)) !important;
+  gap: 9px !important;
+}
+.map-credit-group {
+  min-width: 0;
+  padding: 11px 12px !important;
+  border: 1px solid rgba(60,83,66,.10) !important;
+  border-radius: 14px !important;
+  background: rgba(255,255,255,.88) !important;
+}
+.map-credit-group h3 {
+  margin: 0 0 8px !important;
+  color: #8f382e !important;
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+  font-weight: 900 !important;
+  letter-spacing: .02em;
+}
+.map-credit-group p {
+  margin: 0 0 8px !important;
+  color: #47534b !important;
+  font-size: 10px !important;
+  line-height: 1.5 !important;
+  overflow-wrap: anywhere;
+}
+.map-credit-group p:last-child { margin-bottom: 0 !important; }
+.map-credit-group p > span {
+  display: inline-block;
+  margin-bottom: 2px;
+  color: #778078;
+  font-size: 9px;
+  font-weight: 800;
+}
+.map-credit-group a {
+  color: #315f83 !important;
+  text-decoration: underline !important;
+  text-underline-offset: 2px;
+}
+.map-credit-group code {
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: #eef1ed;
+  color: #38453d;
+  font: 700 9px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.map-credit-note {
+  margin: 10px 2px 0 !important;
+  color: #68736c !important;
+  font-size: 9px !important;
+  line-height: 1.5 !important;
+}
+.planner-workspace.planner-sheet-expanded .planner-data-credits,
+.planner-workspace.has-route-planner .planner-data-credits { opacity: 0 !important; pointer-events: none !important; }
+
+/* Navigation: one compact next-turn banner at the top, the map remains dominant. */
+body.is-navigation-active .planner-v11-map-panel {
+  position: fixed !important;
+  z-index: 2500 !important;
+  top: max(8px, env(safe-area-inset-top)) !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: min(740px, calc(100vw - 20px)) !important;
+  max-width: none !important;
+  transform: translateX(-50%) !important;
+  pointer-events: none !important;
+}
+body.is-navigation-active .planner-v11-nav-card {
+  width: 100% !important;
+  max-height: none !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+  padding: 10px 14px 12px !important;
+  border: 1px solid rgba(255,255,255,.20) !important;
+  border-radius: 18px !important;
+  background: linear-gradient(135deg, rgba(34,91,65,.98), rgba(21,61,47,.98)) !important;
+  color: #fff !important;
+  box-shadow: 0 10px 30px rgba(8,26,17,.28) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.15) !important;
+  backdrop-filter: blur(18px) saturate(1.15) !important;
+  pointer-events: auto !important;
+}
+body.is-navigation-active .planner-v11-nav-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  min-height: 18px !important;
+  gap: 10px !important;
+}
+body.is-navigation-active .planner-v11-nav-kicker {
+  color: rgba(255,255,255,.78) !important;
+  font-size: 9px !important;
+  font-weight: 850 !important;
+  letter-spacing: .12em !important;
+}
+body.is-navigation-active .planner-v11-nav-status {
+  padding: 3px 8px !important;
+  border: 1px solid rgba(255,255,255,.24) !important;
+  border-radius: 999px !important;
+  background: rgba(255,255,255,.12) !important;
+  color: #fff !important;
+  font-size: 9px !important;
+  font-weight: 850 !important;
+}
+body.is-navigation-active .planner-v11-maneuver {
+  display: grid !important;
+  grid-template-columns: 48px minmax(0,1fr) !important;
+  align-items: center !important;
+  gap: 11px !important;
+  margin: 7px 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.is-navigation-active .planner-v11-maneuver-icon {
+  display: grid !important;
+  place-items: center !important;
+  width: 46px !important;
+  height: 46px !important;
+  border: 1px solid rgba(255,255,255,.18) !important;
+  border-radius: 14px !important;
+  background: rgba(255,255,255,.14) !important;
+  color: #fff !important;
+  font-size: 29px !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+}
+body.is-navigation-active .planner-v11-maneuver-copy { min-width: 0 !important; gap: 2px !important; }
+body.is-navigation-active .planner-v11-maneuver-label {
+  color: rgba(255,255,255,.72) !important;
+  font-size: 9px !important;
+  font-weight: 850 !important;
+  letter-spacing: .08em !important;
+}
+body.is-navigation-active .planner-v11-maneuver-text {
+  display: block !important;
+  color: #fff !important;
+  font-size: clamp(17px, 2.5vw, 22px) !important;
+  line-height: 1.22 !important;
+  font-weight: 900 !important;
+  letter-spacing: -.02em !important;
+}
+body.is-navigation-active .planner-v11-maneuver-distance {
+  color: rgba(255,255,255,.82) !important;
+  font-size: 10px !important;
+  line-height: 1.35 !important;
+  font-weight: 700 !important;
+}
+/* Repeated details and the old start/stop buttons are replaced by the compact lower dock. */
+body.is-navigation-active .planner-v11-nav-title,
+body.is-navigation-active .planner-v11-nav-meta,
+body.is-navigation-active .planner-v11-nav-utility-row,
+body.is-navigation-active .planner-v11-nav-actions,
+body.is-navigation-active .planner-v11-arrival { display: none !important; }
+
+/* Google/Apple Maps-style bottom summary: ETA, distance, next stop and two clear actions. */
+.planner-v245-nav-dock[hidden] { display: none !important; }
+body.is-navigation-active .planner-v245-nav-dock:not([hidden]) {
+  position: fixed !important;
+  z-index: 2600 !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+  transform: translateX(-50%) !important;
+  display: grid !important;
+  grid-template-columns: minmax(100px,1.1fr) minmax(90px,.9fr) minmax(140px,1.3fr) 118px 82px !important;
+  align-items: center !important;
+  gap: 0 !important;
+  width: min(940px, calc(100vw - 24px)) !important;
+  min-height: 88px !important;
+  box-sizing: border-box !important;
+  padding: 12px 14px !important;
+  border: 1px solid rgba(255,255,255,.94) !important;
+  border-radius: 20px !important;
+  background: rgba(250,251,249,.97) !important;
+  color: #25332b !important;
+  box-shadow: 0 12px 34px rgba(10,22,15,.22), inset 0 1px 0 #fff !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.18) !important;
+  backdrop-filter: blur(22px) saturate(1.18) !important;
+}
+.planner-v245-dock-metrics, .planner-v245-dock-actions { display: contents !important; }
+.planner-v245-metric {
+  min-width: 0 !important;
+  padding: 0 11px !important;
+  border-right: 1px solid rgba(43,62,49,.10) !important;
+}
+.planner-v245-metric:first-child { padding-left: 2px !important; }
+.planner-v245-metric-label {
+  display: block !important;
+  margin-bottom: 3px !important;
+  color: #78827a !important;
+  font-size: 9px !important;
+  line-height: 1.25 !important;
+  font-weight: 850 !important;
+}
+.planner-v245-metric-value {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 4px !important;
+  color: #1f3027 !important;
+  line-height: 1 !important;
+}
+.planner-v245-metric-value strong { font-size: 27px !important; font-weight: 900 !important; letter-spacing: -.04em; }
+.planner-v245-metric-value > span { color: #59665d !important; font-size: 10px !important; font-weight: 800 !important; }
+.planner-v245-metric-sub { display: block !important; margin-top: 4px !important; color: #778078 !important; font-size: 9px !important; line-height: 1.25 !important; }
+.planner-v245-metric-value-small {
+  display: block !important;
+  overflow: hidden !important;
+  color: #25332b !important;
+  font-size: 16px !important;
+  line-height: 1.25 !important;
+  font-weight: 900 !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.planner-v245-dock-button {
+  min-width: 0 !important;
+  min-height: 44px !important;
+  margin-left: 8px !important;
+  padding: 8px 10px !important;
+  border: 1px solid rgba(39,80,56,.18) !important;
+  border-radius: 13px !important;
+  background: #edf3ee !important;
+  color: #24563c !important;
+  font-size: 11px !important;
+  font-weight: 850 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  touch-action: manipulation !important;
+}
+.planner-v245-dock-button:disabled { opacity: .55 !important; }
+.planner-v245-dock-stop {
+  border-color: #a82d2d !important;
+  background: #b33330 !important;
+  color: #fff !important;
+}
+body.is-navigation-active #maplibreBase .maplibregl-ctrl-bottom-right {
+  bottom: calc(108px + env(safe-area-inset-bottom)) !important;
+}
+
+@media (max-width: 640px) {
+  .planner-data-credits { left: 8px !important; bottom: calc(8px + env(safe-area-inset-bottom)) !important; }
+  .planner-data-credits-panel { width: min(520px, calc(100vw - 16px)) !important; max-height: min(64vh, 540px) !important; padding: 11px !important; }
+  .map-credit-grid { grid-template-columns: minmax(0,1fr) !important; gap: 7px !important; }
+  .map-credit-group { padding: 9px 10px !important; }
+  body.is-navigation-active .planner-v11-map-panel {
+    top: max(7px, env(safe-area-inset-top)) !important;
+    width: calc(100vw - 16px) !important;
+  }
+  body.is-navigation-active .planner-v11-nav-card { padding: 9px 11px 10px !important; border-radius: 16px !important; }
+  body.is-navigation-active .planner-v11-maneuver { grid-template-columns: 42px minmax(0,1fr) !important; gap: 9px !important; margin-top: 5px !important; }
+  body.is-navigation-active .planner-v11-maneuver-icon { width: 40px !important; height: 40px !important; border-radius: 12px !important; font-size: 26px !important; }
+  body.is-navigation-active .planner-v11-maneuver-text { font-size: 17px !important; }
+  body.is-navigation-active .planner-v11-maneuver-distance { font-size: 9px !important; }
+  body.is-navigation-active .planner-v245-nav-dock:not([hidden]) {
+    bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+    grid-template-columns: repeat(3, minmax(0,1fr)) !important;
+    grid-template-rows: auto auto !important;
+    align-items: stretch !important;
+    gap: 7px 0 !important;
+    width: calc(100vw - 16px) !important;
+    min-height: 112px !important;
+    padding: 10px 10px 9px !important;
+    border-radius: 17px !important;
+  }
+  .planner-v245-metric { padding: 0 7px !important; }
+  .planner-v245-metric:first-child { padding-left: 2px !important; }
+  .planner-v245-metric-label { font-size: 8px !important; }
+  .planner-v245-metric-value strong { font-size: 23px !important; }
+  .planner-v245-metric-value > span { font-size: 9px !important; }
+  .planner-v245-metric-sub { font-size: 8px !important; }
+  .planner-v245-metric-value-small { font-size: 13px !important; }
+  #plannerV245DockFollowButton { grid-column: 1 / span 2 !important; margin: 0 4px 0 0 !important; min-height: 40px !important; }
+  #plannerV245DockStopButton { grid-column: 3 !important; margin: 0 0 0 4px !important; min-height: 40px !important; }
+  body.is-navigation-active #maplibreBase .maplibregl-ctrl-bottom-right {
+    right: 8px !important;
+    bottom: calc(126px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planner-data-credits, .planner-data-credits-panel,
+  body.is-navigation-active .planner-v11-nav-card,
+  body.is-navigation-active .planner-v245-nav-dock { transition: none !important; }
+}

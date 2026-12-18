@@ -1771,7 +1771,7 @@
                 dragRotate: false,
                 pitchWithRotate: false,
                 touchPitch: false,
-                attributionControl: { compact: false },
+                attributionControl: { compact: true },
                 renderWorldCopies: false,
                 cooperativeGestures: false,
                 // High-DPI端末でのGPU描画負荷を抑え、初回表示を軽くする。

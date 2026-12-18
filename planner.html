@@ -113,7 +113,7 @@
 }
 </style>
     <link rel="stylesheet" href="css/category-selected-white-v245.css?v=245-white-icons">
-    <link rel="stylesheet" href="css/navigation-app-mode-v247.css?v=247-gps-only">
+    <link rel="stylesheet" href="css/map-navigation-polish-v252.css?v=252-map-ui">
 </head>
 
 <body class="planner-page" data-color-theme="universal-design-v48">
@@ -171,81 +171,67 @@
                 </div>
 
                 <details class="planner-data-credits" aria-label="地図・データの出典" data-i18n-aria-label="mapSourcesTitle">
-                    <summary><span aria-hidden="true">ⓘ</span> <span data-i18n="mapSources">データ出典</span></summary>
+                    <summary><span aria-hidden="true">ⓘ</span> <span data-i18n="mapSources">地図の出典</span></summary>
                     <div class="planner-data-credits-panel">
                         <h2 data-i18n="mapSourcesTitle">地図・データの出典</h2>
-                        <ul class="planner-data-source-list">
-                            <li>
-                                <strong data-i18n="creditBaseTitle">3Dベースマップ：</strong>
-                                <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> ·
-                                <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> ·
-                                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors（ODbL）</a>
-                                <small data-i18n="creditBaseDescription">道路・地名・建物などの地理データ。表示スタイルはOpenFreeMap Positronです。</small>
-                            </li>
-                            <li>
-                                <strong data-i18n="creditTerrainTitle">3D標高・地形データ：</strong>
-                                <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Mapzen Terrain Tiles on AWS</a> ·
-                                <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener noreferrer" data-i18n="creditTilezenAttribution">Tilezen / 地形データの出典・帰属表記</a>
-                                <small data-i18n="creditTerrainDescription">AWS Terrarium形式の標高タイルを使用します。提供元の説明ではSRTM、GMTED2010などの標高データを利用しています。</small>
-                            </li>
-                            <li>
-                                <strong data-i18n="creditFallbackTitle">2D代替地図・スポット一覧地図：</strong>
-                                <a href="https://carto.com/attribution/" target="_blank" rel="noopener noreferrer">CARTO</a> ·
-                                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>
-                                <small data-i18n="creditFallbackDescription">3D地図が利用できない場合のCARTO Positronと、スポット一覧ページのOpenStreetMapタイルに関する表記です。</small>
-                            </li>
-                            <li>
-                                <strong data-i18n="creditWeatherTitle">天気・日の出／日の入り：</strong>
-                                <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo API</a> ·
-                                <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" data-i18n="creditLicenseCCBY">データライセンス：CC BY 4.0</a>
-                                <small data-i18n="creditWeatherDescription">現在天気と日の出・日の入り時刻を、地図上部の環境色演出に利用します。</small>
-                            </li>
-                            <li>
-                                <strong data-i18n="creditDataTitle">伏見稲荷周辺のスポット・参道データ：</strong>
-                                <code>data/spots.json</code> · <code>data/routes.json</code>
-                                <small data-i18n="creditDataDescription">プロジェクト内で管理している編集データです。現行JSONには個々の情報や写真の原典・更新日を記録する欄がないため、項目ごとの出典は特定できません。</small>
-                            </li>
-                            <li>
-                                <strong data-i18n="creditOSRMTitle">一般道路の徒歩ルート補助：</strong>
-                                <a href="https://project-osrm.org/" target="_blank" rel="noopener noreferrer">OSRM</a> ·
-                                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors（ODbL）</a>
-                                <small data-i18n="creditOSRMDescription">伏見稲荷エリア外などで、アプリ内の参道データを補う場合にOSRMの公開ルーティングサービスを利用します。</small>
-                            </li>
-                            <li>
-                                <strong data-i18n="creditLocationTitle">現在地：</strong>
-                                <a href="https://developer.mozilla.org/docs/Web/API/Geolocation_API" target="_blank" rel="noopener noreferrer">Geolocation API</a>
-                                <small data-i18n="creditLocationDescription">端末・ブラウザ標準のGPS位置情報を使用します。利用には位置情報の許可が必要で、精度は端末・通信環境に依存します。</small>
-                            </li>
-                            <li>
-                                <strong data-i18n="creditTimetableTitle">駅の時刻表（外部公式ページへのリンク）：</strong>
-                                <a href="https://www.keihan.co.jp/traffic/station/150/info.html" target="_blank" rel="noopener noreferrer" data-i18n="creditKeihanFukakusa">京阪・龍谷大前深草駅</a> ·
-                                <a href="https://www.keihan.co.jp/traffic/station/151/info.html" target="_blank" rel="noopener noreferrer" data-i18n="creditKeihanFushimiInari">京阪・伏見稲荷駅</a> ·
-                                <a href="https://timetable.jr-odekake.net/" target="_blank" rel="noopener noreferrer" data-i18n="creditJRTimetable">JR西日本（JRおでかけネット）</a>
-                                <small data-i18n="creditTimetableDescription">時刻表データをアプリ内に取り込むのではなく、各鉄道会社の公式ページを開きます。</small>
-                            </li>
-                            <li>
-                                <strong data-i18n="creditCrowdTitle">伏見稲荷の混雑予報（外部公式ページへのリンク）：</strong>
-                                <a href="https://ja.kyoto.travel/comfort/fushimi/" target="_blank" rel="noopener noreferrer" data-i18n="creditKyotoCrowd">京都市観光協会・観光快適度</a>
-                                <small data-i18n="creditCrowdDescription">アプリ内に混雑データを取り込まず、公式ページを別画面で開きます。</small>
-                            </li>
-                            <li>
-                                <strong data-i18n="creditQRTitle">共有用QRコード生成：</strong>
-                                <a href="https://api.qrserver.com/" target="_blank" rel="noopener noreferrer">QRServer API</a>
-                                <small data-i18n="creditQRDescription">スポット共有用QR画像の生成に利用します。</small>
-                            </li>
-                            <li>
-                                <strong data-i18n="creditLibraryTitle">地図表示ライブラリ・配信CDN：</strong>
-                                <a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre GL JS</a> ·
-                                <a href="https://leafletjs.com/" target="_blank" rel="noopener noreferrer">Leaflet</a> ·
-                                <a href="https://unpkg.com/" target="_blank" rel="noopener noreferrer">UNPKG</a>
-                                <small data-i18n="creditLibraryDescription">地図の描画・既存スポットレイヤー表示に使うソフトウェアです（地理データの提供元とは別です）。</small>
-                            </li>
-                            <li>
-                                <strong data-i18n="creditLocalMediaTitle">画像・動画・アイコン等のローカル素材：</strong>
-                                <code>images/</code> · <code>videos/</code>
-                                <small data-i18n="creditLocalMediaDescription">素材ごとの撮影者・権利者・出典は現行データに記録されていないものがあります。公開前に素材単位で利用許諾とクレジットを確認してください。</small>
-                            </li>
-                        </ul>
+                        <div class="map-credit-grid">
+                            <section class="map-credit-group">
+                                <h3>地図・3D地形</h3>
+                                <p><span>ベースマップ</span><br>
+                                    <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> ·
+                                    <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> ·
+                                    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>
+                                </p>
+                                <p><span>標高・地形タイル</span><br>
+                                    <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Mapzen Terrain Tiles</a> ·
+                                    <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener noreferrer">Tilezen attribution</a>
+                                </p>
+                            </section>
+
+                            <section class="map-credit-group">
+                                <h3>ルート・位置情報</h3>
+                                <p><span>徒歩ルート補助</span><br>
+                                    <a href="https://project-osrm.org/" target="_blank" rel="noopener noreferrer">OSRM</a> ·
+                                    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>
+                                </p>
+                                <p><span>スポット・参道データ</span><br><code>data/spots.json</code> · <code>data/routes.json</code></p>
+                                <p><span>現在地</span><br>
+                                    <a href="https://developer.mozilla.org/docs/Web/API/Geolocation_API" target="_blank" rel="noopener noreferrer">Browser Geolocation API</a>
+                                </p>
+                            </section>
+
+                            <section class="map-credit-group">
+                                <h3>天気・公式情報</h3>
+                                <p><span>天気・日の出／日の入り</span><br>
+                                    <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> ·
+                                    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+                                </p>
+                                <p><span>駅の時刻表</span><br>
+                                    <a href="https://www.keihan.co.jp/traffic/station/150/info.html" target="_blank" rel="noopener noreferrer">京阪・龍谷大前深草</a> ·
+                                    <a href="https://www.keihan.co.jp/traffic/station/151/info.html" target="_blank" rel="noopener noreferrer">京阪・伏見稲荷</a> ·
+                                    <a href="https://timetable.jr-odekake.net/" target="_blank" rel="noopener noreferrer">JR西日本</a>
+                                </p>
+                                <p><span>混雑情報</span><br>
+                                    <a href="https://ja.kyoto.travel/comfort/fushimi/" target="_blank" rel="noopener noreferrer">京都市観光協会・観光快適度</a>
+                                </p>
+                            </section>
+
+                            <section class="map-credit-group">
+                                <h3>表示ライブラリ・その他</h3>
+                                <p><span>2D代替地図</span><br>
+                                    <a href="https://carto.com/attribution/" target="_blank" rel="noopener noreferrer">CARTO</a> ·
+                                    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>
+                                </p>
+                                <p><span>地図描画</span><br>
+                                    <a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre GL JS</a> ·
+                                    <a href="https://leafletjs.com/" target="_blank" rel="noopener noreferrer">Leaflet</a> ·
+                                    <a href="https://unpkg.com/" target="_blank" rel="noopener noreferrer">UNPKG</a>
+                                </p>
+                                <p><span>共有用QRコード</span><br><a href="https://api.qrserver.com/" target="_blank" rel="noopener noreferrer">QRServer API</a></p>
+                                <p><span>画像・動画・アイコン</span><br><code>images/</code> · <code>videos/</code></p>
+                            </section>
+                        </div>
+                        <p class="map-credit-note">地図上の「©」から、表示中のベースマップに必要な帰属表記を確認できます。素材ごとの権利情報は、公開前に個別確認が必要です。</p>
                     </div>
                 </details>
 
@@ -466,8 +452,8 @@
 </main>
 
 <!-- V6 is loaded as an ES module. The bootstrap preserves the legacy global-script order. -->
-<script type="module" src="js/maplibre-bootstrap.js?v=250-3d-stable"></script>
-<script nomodule defer src="js/maplibre-bootstrap-legacy.js?v=250-3d-stable"></script>
+<script type="module" src="js/maplibre-bootstrap.js?v=251-3d-bridge"></script>
+<script nomodule defer src="js/maplibre-bootstrap-legacy.js?v=251-3d-bridge"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         const links = document.querySelectorAll(".planner-site-header nav a");
