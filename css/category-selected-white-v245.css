@@ -1,0 +1,23 @@
+/* V245: force monochrome-white category pictograms in every selected category state.
+   Targets the actual <img> icons introduced in V242, not only the old mask glyphs. */
+#plannerCategoryTray #plannerCategoryFront .category-button.active img.category-glyph-real-img,
+#plannerCategoryTray #plannerCategoryFront .food-category-trigger.active img.category-glyph-real-img,
+#plannerCategoryTray #foodCategoryOptions .food-choice-button.active img.category-glyph-real-img,
+#plannerCategoryTray .category-button.active img.category-glyph-real-img,
+#plannerCategoryTray .food-category-trigger.active img.category-glyph-real-img,
+#plannerCategoryTray .food-choice-button.active img.category-glyph-real-img {
+  filter: brightness(0) saturate(100%) invert(1) !important;
+  -webkit-filter: brightness(0) saturate(100%) invert(1) !important;
+  opacity: 1 !important;
+  mix-blend-mode: normal !important;
+}
+
+/* Compatibility for any older category icons still rendered as mask spans. */
+#plannerCategoryTray #plannerCategoryFront .category-button.active .category-glyph-image,
+#plannerCategoryTray #plannerCategoryFront .food-category-trigger.active .category-glyph-image,
+#plannerCategoryTray #foodCategoryOptions .food-choice-button.active .category-glyph-image {
+  background-color: #fff !important;
+  -webkit-mask-repeat: no-repeat !important;
+  mask-repeat: no-repeat !important;
+  opacity: 1 !important;
+}

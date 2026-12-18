@@ -715,9 +715,22 @@
     };
 
     function getSpotI18nText(spot, field, language) {
+        const candidates = language === "zh" ? ["zh", "zh-CN", "zh-TW"] : [language];
+
+        // Translations for recently added spots live in a separate overlay so
+        // data/spots.json remains the untouched source of truth for spot data.
+        const overlay = window.FUSHIMI_SPOT_TRANSLATIONS?.[String(spot?.id)]?.[field];
+        if (overlay && typeof overlay === "object") {
+            for (const key of candidates) {
+                const translated = overlay[key];
+                if (translated !== null && translated !== undefined && String(translated).trim()) {
+                    return String(translated);
+                }
+            }
+        }
+
         const entries = spot && spot.i18n && typeof spot.i18n === "object" ? spot.i18n : null;
         if (!entries) return "";
-        const candidates = language === "zh" ? ["zh", "zh-CN", "zh-TW"] : [language];
         for (const key of candidates) {
             const entry = entries[key];
             const text = entry && entry[field];
@@ -2680,6 +2693,29 @@
             ></div>
 
         </div>
+
+        <section class="planner-v245-nav-dock" id="plannerV245NavDock" hidden aria-label="ナビゲーション情報">
+            <div class="planner-v245-dock-metrics">
+                <div class="planner-v245-metric planner-v245-metric-eta">
+                    <span class="planner-v245-metric-label" id="plannerV245EtaLabel">到着まで</span>
+                    <div class="planner-v245-metric-value"><strong id="plannerV245EtaValue">--</strong><span id="plannerV245EtaUnit">分</span></div>
+                    <span class="planner-v245-metric-sub" id="plannerV245ArrivalValue">到着予定 --:--</span>
+                </div>
+                <div class="planner-v245-metric">
+                    <span class="planner-v245-metric-label" id="plannerV245DistanceLabel">残り距離</span>
+                    <strong class="planner-v245-metric-value-small" id="plannerV245DistanceValue">-- km</strong>
+                </div>
+                <div class="planner-v245-metric planner-v245-metric-next">
+                    <span class="planner-v245-metric-label" id="plannerV245NextLabel">次の目的地</span>
+                    <strong class="planner-v245-metric-value-small" id="plannerV245NextValue">--</strong>
+                </div>
+            </div>
+            <div class="planner-v245-dock-actions">
+                <button type="button" class="planner-v245-dock-button" id="plannerV245DockFollowButton">◎ 現在地へ</button>
+                <button type="button" class="planner-v245-dock-button" id="plannerV245DockSensorButton">◉ 方角センサー</button>
+                <button type="button" class="planner-v245-dock-button planner-v245-dock-stop" id="plannerV245DockStopButton">終了</button>
+            </div>
+        </section>
     `;
 
     const mapContainer =
@@ -2735,6 +2771,18 @@
     const navSensorStatus = document.getElementById("plannerV11SensorStatus");
     const navSensorButton = document.getElementById("plannerV11SensorButton");
     const navFollowButton = document.getElementById("plannerV11FollowButton");
+    const navDock = document.getElementById("plannerV245NavDock");
+    const navDockEtaValue = document.getElementById("plannerV245EtaValue");
+    const navDockEtaUnit = document.getElementById("plannerV245EtaUnit");
+    const navDockEtaLabel = document.getElementById("plannerV245EtaLabel");
+    const navDockDistanceLabel = document.getElementById("plannerV245DistanceLabel");
+    const navDockDistanceValue = document.getElementById("plannerV245DistanceValue");
+    const navDockArrivalValue = document.getElementById("plannerV245ArrivalValue");
+    const navDockNextLabel = document.getElementById("plannerV245NextLabel");
+    const navDockNextValue = document.getElementById("plannerV245NextValue");
+    const navDockFollowButton = document.getElementById("plannerV245DockFollowButton");
+    const navDockSensorButton = document.getElementById("plannerV245DockSensorButton");
+    const navDockStopButton = document.getElementById("plannerV245DockStopButton");
 
     // ============================================================
     // アイコン
@@ -7529,10 +7577,54 @@
 
     function setNavigationModeClass(active) {
         document.body.classList.toggle("is-navigation-active", Boolean(active));
+        if (navDock) navDock.hidden = !active;
         const engine = window.FushimiMapEngine;
         if (active && typeof engine?.setNavigationMode === "function") {
             engine.setNavigationMode();
         }
+    }
+
+    function updateNavigationAppSummary(currentLegRemainingMeters = null) {
+        if (!navDock || !navigationLegs.length) return;
+
+        const language = getCurrentLanguage();
+        const labels = {
+            ja: { eta: "到着まで", min: "分", distance: "残り距離", arrival: "到着予定", next: "次の目的地", follow: "◎ 現在地へ", sensor: "◉ 方角センサー", stop: "終了" },
+            en: { eta: "Time to arrival", min: "min", distance: "Remaining", arrival: "Arrival", next: "Next stop", follow: "◎ Recenter", sensor: "◉ Direction sensor", stop: "End" },
+            zh: { eta: "预计还需", min: "分钟", distance: "剩余距离", arrival: "预计到达", next: "下一目的地", follow: "◎ 回到当前位置", sensor: "◉ 方向传感器", stop: "结束" },
+            ko: { eta: "도착까지", min: "분", distance: "남은 거리", arrival: "도착 예정", next: "다음 목적지", follow: "◎ 현재 위치", sensor: "◉ 방향 센서", stop: "종료" }
+        };
+        const copy = labels[language] || labels.ja;
+        let remainingMeters = 0;
+
+        for (let index = navigationLegIndex; index < navigationLegs.length; index += 1) {
+            const leg = navigationLegs[index];
+            if (!leg) continue;
+            if (index === navigationLegIndex && Number.isFinite(currentLegRemainingMeters)) {
+                remainingMeters += Math.max(0, currentLegRemainingMeters);
+            } else {
+                remainingMeters += calculateRoutePathsDistance(leg.paths || [leg.coordinates]) * 1000;
+            }
+        }
+
+        const minutes = Math.max(0, Math.ceil(remainingMeters / 80));
+        const arrivalAt = new Date(Date.now() + minutes * 60000);
+        const locale = language === "zh" ? "zh-CN" : language === "ko" ? "ko-KR" : language === "en" ? "en-GB" : "ja-JP";
+        const clock = arrivalAt.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: false });
+        const nextLeg = navigationLegs[Math.min(navigationLegIndex, navigationLegs.length - 1)];
+        const nextName = nextLeg?.to?.name ? getLocalizedValue(nextLeg.to.name) : "--";
+
+        if (navDockEtaLabel) navDockEtaLabel.textContent = copy.eta;
+        if (navDockEtaValue) navDockEtaValue.textContent = String(minutes);
+        if (navDockEtaUnit) navDockEtaUnit.textContent = copy.min;
+        if (navDockDistanceLabel) navDockDistanceLabel.textContent = copy.distance;
+        if (navDockDistanceValue) navDockDistanceValue.textContent = remainingMeters >= 1000 ? `${(remainingMeters / 1000).toFixed(2)} km` : `${Math.round(remainingMeters)} m`;
+        if (navDockArrivalValue) navDockArrivalValue.textContent = `${copy.arrival} ${clock}`;
+        if (navDockNextLabel) navDockNextLabel.textContent = copy.next;
+        if (navDockNextValue) navDockNextValue.textContent = nextName;
+        if (navDockFollowButton) navDockFollowButton.textContent = copy.follow;
+        if (navDockSensorButton) navDockSensorButton.textContent = copy.sensor;
+        if (navDockStopButton) navDockStopButton.textContent = copy.stop;
     }
 
     function followNavigationLocation(location, force = false) {
@@ -8214,6 +8306,7 @@
         setPlannerSheetState("collapsed");
         setNavigationModeClass(true);
         showNavCard();
+        updateNavigationAppSummary();
         if (navStatus) navStatus.textContent = "ナビ中";
         if (navStartButton) {
             navStartButton.textContent = "ナビゲーション中";
@@ -8433,6 +8526,7 @@
                         : "一般道路"
             ]
         );
+        updateNavigationAppSummary();
     }
 
     function getBearingDegrees(a, b) {
@@ -8591,6 +8685,7 @@
             `約${formatTime(remainingMinutes)}`,
             `到着 ${arrivalLabel}`
         ]);
+        updateNavigationAppSummary(remainingMeters);
 
         const arrivalThreshold = location.source === "sensor" ? 18 : 35;
         if (
@@ -8771,6 +8866,10 @@
             }
         );
     }
+
+    if (navDockFollowButton) navDockFollowButton.addEventListener("click", () => navFollowButton?.click());
+    if (navDockSensorButton) navDockSensorButton.addEventListener("click", () => navSensorButton?.click());
+    if (navDockStopButton) navDockStopButton.addEventListener("click", () => navStopButton?.click());
 
     // ============================================================
     // 現在地

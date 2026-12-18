@@ -48,11 +48,25 @@ document.addEventListener("DOMContentLoaded", function () {
             return "";
         }
 
+        const lang = getLanguage();
+
         if (typeof value === "string") {
+            if (lang === "ja") return value;
+
+            // Resolve plain Japanese strings against their spot ID so the
+            // translated overlay works without editing the canonical JSON.
+            const fields = ["name", "description", "time", "address", "access"];
+            for (const spot of spots) {
+                for (const field of fields) {
+                    if (spot && spot[field] !== null && spot[field] !== undefined && String(spot[field]) === value) {
+                        const entry = window.FUSHIMI_SPOT_TRANSLATIONS?.[String(spot.id)]?.[field];
+                        const translated = entry && (entry[lang] || (lang === "zh" ? entry["zh-CN"] : ""));
+                        if (translated) return String(translated);
+                    }
+                }
+            }
             return value;
         }
-
-        const lang = getLanguage();
 
         return (
             value[lang] ||
@@ -1027,6 +1041,25 @@ document.addEventListener("DOMContentLoaded", function () {
        初回読み込み
     ========================= */
 
-    loadSpots();
+    function loadSpotTranslationsThenLoad() {
+        if (window.FUSHIMI_SPOT_TRANSLATIONS) {
+            loadSpots();
+            return;
+        }
+
+        // Load the translation overlay on demand so the existing spots.html
+        // does not need to be replaced or reordered. A translation failure
+        // must never block the original Japanese spot list.
+        const translationScript = document.createElement("script");
+        translationScript.src = "./js/spot-translations.js?v=245";
+        translationScript.onload = loadSpots;
+        translationScript.onerror = function () {
+            console.warn("[Fushimi Spots] Spot translations unavailable; showing canonical spot text.");
+            loadSpots();
+        };
+        document.head.appendChild(translationScript);
+    }
+
+    loadSpotTranslationsThenLoad();
 
 });
