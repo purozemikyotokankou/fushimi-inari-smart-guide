@@ -55,7 +55,8 @@
                 window.FUSHIMI_MAPLIBRE_ROUNDED_CORNERS = true;
                 window.FUSHIMI_MAPLIBRE_VERSION = "6.20.0";
                 window.FUSHIMI_MAPLIBRE_AVAILABLE = true;
-                console.info("[Fushimi Map] MapLibre GL JS 6.20.0 loaded; kamaboko-style 3D roofs are available.");
+                window.FUSHIMI_MAPLIBRE_AVAILABLE = true;
+                console.info("[Fushimi Map] MapLibre GL JS 6.20.0 loaded; 3D terrain renderer is available.");
                 return true;
             } catch (error) {
                 console.warn("[Fushimi Map] MapLibre v6 unavailable; trying the compatible v5 fallback.", error);
@@ -64,6 +65,9 @@
             console.warn("[Fushimi Map] WebGL2 is unavailable; using the compatible v5 map renderer.");
         }
 
+        // The planner's visible 3D base map is MapLibre, not Leaflet. Never
+        // continue into planner.js with maplibregl=null: that creates a broken
+        // half-started map and can look like the 3D map was silently removed.
         try {
             await loadClassicScript(MAPLIBRE_V5_URL);
             if (!window.maplibregl || typeof window.maplibregl.Map !== "function") {
@@ -72,14 +76,12 @@
             window.FUSHIMI_MAPLIBRE_ROUNDED_CORNERS = false;
             window.FUSHIMI_MAPLIBRE_VERSION = "5.7.1-fallback";
             window.FUSHIMI_MAPLIBRE_AVAILABLE = true;
+            console.info("[Fushimi Map] MapLibre GL JS 5.7.1 fallback loaded; 3D terrain remains enabled.");
             return true;
         } catch (fallbackError) {
-            // MapLibre is an enhancement, not a reason to stop the Leaflet map.
-            // The normal planner still has its CARTO basemap and GPS/route logic.
             window.maplibregl = null;
             window.FUSHIMI_MAPLIBRE_AVAILABLE = false;
-            console.error("[Fushimi Map] MapLibre CDN unavailable; starting the Leaflet map fallback.", fallbackError);
-            return false;
+            throw new Error("3D地図エンジンを読み込めませんでした。通信環境を確認して再読み込みしてください。", { cause: fallbackError });
         }
     }
 
@@ -88,10 +90,9 @@
             await prepareMapLibre();
             const orderedScripts = [
                 "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
-                "planner-map-config.js?v=249-carto-key",
                 "js/language.js?v=245-spot-translations",
                 "js/spot-translations.js?v=245",
-                "js/map-engine-maplibre.js?v=249-map-safe",
+                "js/map-engine-maplibre.js?v=250-3d-stable",
                 "js/planner.js?v=247-gps-only",
                 "js/planner-weather.js?v=138",
                 "js/planner-ambient-light.js?v=138"
@@ -100,7 +101,7 @@
                 await loadClassicScript(src);
             }
         } catch (error) {
-            showBootstrapError("地図の準備に失敗しました。通信環境を確認してページを再読み込みしてください。");
+            showBootstrapError(error && error.message ? error.message : "3D地図の準備に失敗しました。通信環境を確認して再読み込みしてください。");
             console.error("[Fushimi Map] Planner bootstrap failed:", error);
         }
     }

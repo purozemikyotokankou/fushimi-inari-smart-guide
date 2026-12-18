@@ -1,11 +1,11 @@
-/* Fushimi Inari Smart Guide — V249 CARTO key load + Leaflet fallback */
+/* Fushimi Inari Smart Guide — V250 CARTO key load + Leaflet fallback */
 'use strict';
 
-const CACHE_NAME = 'fushimi-smart-guide-v249';
+const CACHE_NAME = 'fushimi-smart-guide-v250';
 const CACHE_PREFIX = 'fushimi-smart-guide-';
-const WORKER_VERSION = '249';
+const WORKER_VERSION = '250';
 const VIDEO_PATH = '/videos/fushimi.mp4';
-const V249_ASSETS = ['settings.html','planner.html','spots.html','spot-manager.html','sando-editor.html','js/language.js','js/analytics-config.js','js/visitor-counter.js','js/route-feedback.js','js/spot-translations.js','js/admin-auth.js','js/settings.js','js/planner.js','planner-map-config.js','js/spots.js','js/maplibre-bootstrap.js','js/maplibre-bootstrap-legacy.js','images/icons/category-all.svg','images/icons/category-back.svg','images/icons/category-buy.svg','images/icons/category-facilities.svg','images/icons/category-food-shop.svg','images/icons/category-food.svg','images/icons/category-rental.svg','images/icons/category-sightseeing.svg','images/icons/category-transport.svg','css/planner.css','css/category-selected-white-v245.css','css/navigation-app-mode-v247.css','js/map-engine-maplibre.js','js/navigation-pdr.js'];
+const V250_ASSETS = ['settings.html','planner.html','spots.html','spot-manager.html','sando-editor.html','js/language.js','js/analytics-config.js','js/visitor-counter.js','js/route-feedback.js','js/spot-translations.js','js/admin-auth.js','js/settings.js','js/planner.js','planner-map-config.js','js/spots.js','js/maplibre-bootstrap.js','js/maplibre-bootstrap-legacy.js','images/icons/category-all.svg','images/icons/category-back.svg','images/icons/category-buy.svg','images/icons/category-facilities.svg','images/icons/category-food-shop.svg','images/icons/category-food.svg','images/icons/category-rental.svg','images/icons/category-sightseeing.svg','images/icons/category-transport.svg','css/planner.css','css/category-selected-white-v245.css','css/navigation-app-mode-v247.css','js/map-engine-maplibre.js','js/navigation-pdr.js'];
 const CDN_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
@@ -26,7 +26,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(V249_ASSETS.map(path => cache.add(new URL(path, self.registration.scope).toString())));
+    await Promise.allSettled(V250_ASSETS.map(path => cache.add(new URL(path, self.registration.scope).toString())));
     const keys = await caches.keys();
     await Promise.all(keys
       .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
