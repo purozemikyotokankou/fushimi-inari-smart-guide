@@ -79,7 +79,7 @@
                 "js/language.js?v=239-rental-labels",
                 "js/map-engine-maplibre.js?v=223-terrain-draped-routes",
                 "js/navigation-pdr.js?v=212-cluster-hidden",
-                "js/planner.js?v=239-rental-filter",
+                "js/planner.js?v=244-route-feedback-routing",
                 "js/planner-weather.js?v=138",
                 "js/planner-ambient-light.js?v=138"
             ];

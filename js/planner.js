@@ -24,7 +24,7 @@
     // ⑩ 選択順番号を地図に表示
     // ⑪ 次の目的地 / 残距離 / 徒歩時間をLiquid Glass表示
     // ⑫ 現在地追跡ナビ
-    // ⑬ 最終到着時にGoogleフォームへ進める準備
+    // ⑬ ナビ終了後にサイト内の星評価を表示
     // ============================================================
 
 
@@ -82,13 +82,6 @@
     // 写真ファイルが未配置でもスポット一覧・地図が停止しないようにする。
     // 写真を追加したあと true に変更すれば画像表示を有効化できる。
     const ENABLE_PHOTOS = false;
-
-    // Google Form URL
-    // planner.html の body に
-    // data-google-form-url="https://docs.google.com/forms/..."
-    // を付けても設定できる。
-    const GOOGLE_FORM_URL =
-        document.body.dataset.googleFormUrl || "";
 
     const GRAY_COLOR = "#7F878F"; // palette neutral gray
     const PIN_COLOR = "#ff4b00"; // keep the existing Fushimi Inari vermilion pin color
@@ -348,8 +341,6 @@
     const plannerSheetCount =
         document.getElementById("plannerSheetCount");
 
-    const googleFormButton =
-        document.getElementById("googleFormButton");
 
     const plannerWorkspace = document.querySelector(".planner-workspace");
     const mapSpotDetail = document.getElementById("mapSpotDetail");
@@ -1249,37 +1240,6 @@
         setTimeout(applyMobileSheetDefault, 220);
     });
 
-    // ============================================================
-    // Google Form
-    // ============================================================
-
-    function getGoogleFormURL() {
-
-        const rawURL =
-            document.body?.dataset?.googleFormUrl ||
-            GOOGLE_FORM_URL ||
-            "";
-
-        return getSafeURL(rawURL.trim());
-    }
-
-    function openGoogleForm() {
-
-        const url = getGoogleFormURL();
-
-        if (!url) {
-            alert("GoogleフォームのURLを取得できませんでした。");
-            return false;
-        }
-
-        console.log("Google Form navigation:", url);
-        window.location.assign(url);
-        return true;
-    }
-
-    if (googleFormButton) {
-        googleFormButton.addEventListener("click", openGoogleForm);
-    }
 
     // ============================================================
     // Navigation label
@@ -7170,85 +7130,36 @@
     // 現在地から最寄りのroutes.json接続地点
     // ============================================================
 
-    function findNearestGraphSpot(
-        lat,
-        lng
-    ) {
-
-        const connectedIds =
-            new Set();
-
-        routes.forEach(
-            function (route) {
-
-                connectedIds.add(
-                    String(
-                        route.from
-                    )
-                );
-
-                connectedIds.add(
-                    String(
-                        route.to
-                    )
-                );
-            }
-        );
+    function findNearestGraphSpot(lat, lng, targetSpotId = null) {
+        const connectedIds = new Set();
+        routes.forEach(function (route) {
+            connectedIds.add(String(route.from));
+            connectedIds.add(String(route.to));
+        });
 
         let nearest = null;
-        let nearestDistance =
-            Infinity;
+        let nearestDistance = Infinity;
+        connectedIds.forEach(function (id) {
+            const spot = findSpotById(id);
+            if (!spot) return;
 
-        connectedIds.forEach(
-            function (id) {
-
-                const spot =
-                    findSpotById(
-                        id
-                    );
-
-                if (!spot) {
-                    return;
-                }
-
-                const meters =
-                    map.distance(
-                        [
-                            lat,
-                            lng
-                        ],
-                        [
-                            spot.lat,
-                            spot.lng
-                        ]
-                    );
-
-                if (
-                    meters <
-                    nearestDistance
-                ) {
-
-                    nearestDistance =
-                        meters;
-
-                    nearest =
-                        spot;
-                }
+            // 現在地に一番近いだけでなく、目的地まで参道ネットワークで
+            // 到達できる接続点だけを候補にする。孤立した近接スポットを
+            // 選んでしまい「安全のため作成中止」になるのを防ぐ。
+            if (targetSpotId != null) {
+                const reachable = findGraphRoute(id, String(targetSpotId));
+                if (!reachable || !Array.isArray(reachable.paths) ||
+                    !reachable.paths.some(path => Array.isArray(path) && path.length >= 2)) return;
             }
-        );
 
-        if (!nearest) {
-            return null;
-        }
+            const meters = map.distance([lat, lng], [Number(spot.lat), Number(spot.lng)]);
+            if (meters < nearestDistance) {
+                nearestDistance = meters;
+                nearest = spot;
+            }
+        });
 
-        return {
-
-            spot:
-                nearest,
-
-            distanceMeters:
-                nearestDistance
-        };
+        return nearest ? { spot: nearest, distanceMeters: nearestDistance } : null;
     }
 
     // ============================================================
@@ -7354,7 +7265,7 @@
     // ============================================================
 
     async function getLocationToSpotRoute(location, target) {
-        const nearest = findNearestGraphSpot(location.lat, location.lng);
+        const nearest = findNearestGraphSpot(location.lat, location.lng, target.id);
 
         if (nearest && nearest.distanceMeters <= 800) {
             const graphRoute = findGraphRoute(nearest.spot.id, target.id);
@@ -7382,35 +7293,53 @@
                 );
             } catch (error) {
                 console.warn("現在地から最寄り参道への経路を取得できませんでした。", error);
-                throw new Error("現在地から参道への道を取得できませんでした。位置情報と通信状態を確認してください。");
+                throw new Error("現在地から参道への徒歩経路を取得できませんでした。位置情報と通信状態を確認してください。");
             }
 
-            const paths = [];
-            if (Array.isArray(approach) && approach.length >= 2) paths.push(approach);
-            graphRoute.paths.forEach(path => {
-                if (Array.isArray(path) && path.length >= 2) paths.push(path);
+            // OSRMは道路上へスナップした座標を返すため、目的地スポットの
+            // 座標と数mずれることがある。3m超の小さな誤差でも全体の描画を
+            // 中止していたので、最大12m以内だけ既知の参道接続点へ端点を
+            // 合わせる。12mを超える場合は危険な直線補完をせず停止する。
+            const graphJoin = joinOrderedRoutePathParts(graphRoute.paths, 3);
+            if (!graphJoin.ok) {
+                throw new Error("参道データ内部の接続に不整合があります。安全のためルート作成を中止しました。");
+            }
+            if (!Array.isArray(approach) || approach.length < 2) {
+                throw new Error("現在地から参道までの徒歩経路が空でした。");
+            }
+            const approachEnd = approach[approach.length - 1];
+            const graphStart = graphJoin.path[0];
+            const endpointGap = distanceBetweenLatLngMeters(approachEnd, graphStart);
+            const CURRENT_LOCATION_SNAP_LIMIT_METERS = 12;
+            if (endpointGap > CURRENT_LOCATION_SNAP_LIMIT_METERS) {
+                throw new Error(`現在地から参道への接続点が約${endpointGap.toFixed(1)}m離れています。安全のため、無理に線をつながず停止しました。`);
+            }
+            // 端点だけを接続点へ補正。新しい直線区間は追加しない。
+            approach[approach.length - 1] = graphStart.slice();
+            const combined = approach.slice();
+            graphJoin.path.slice(1).forEach(point => {
+                if (distanceBetweenLatLngMeters(combined[combined.length - 1], point) > 0.05) combined.push(point.slice());
             });
 
             return {
-                coordinates: paths[0] || [],
-                paths: paths,
+                coordinates: combined,
+                paths: [combined],
                 source: "HYBRID",
                 legs: graphRoute.legs
             };
         }
 
-        // The user is outside the mapped Fushimi area: OSRM may be used only for
-        // this external approach, then the local graph takes over once nearby.
-        const direct = await getOSRMRoute(
-            { lat: location.lat, lng: location.lng },
-            { lat: Number(target.lat), lng: Number(target.lng) }
-        );
-        return {
-            coordinates: direct,
-            paths: [direct],
-            source: "OSRM",
-            legs: []
-        };
+        // 観光エリア外から開始する場合だけ、現在地→目的地の徒歩経路を
+        // 外部ルーティングで取得する。伏見稲荷エリア内で接続先が見つからない
+        // 場合は、未確認の直線・近道を作らず明確に停止する。
+        if (!nearest || nearest.distanceMeters > 800) {
+            const direct = await getOSRMRoute(
+                { lat: location.lat, lng: location.lng },
+                { lat: Number(target.lat), lng: Number(target.lng) }
+            );
+            return { coordinates: direct, paths: [direct], source: "OSRM", legs: [] };
+        }
+        throw new Error(`${getLocalizedValue(target.name)} へ接続できる参道データが見つかりませんでした。`);
     }
 
     // ============================================================
@@ -8428,9 +8357,8 @@
             });
         }
 
-        // 「ナビ終了」は案内を完全に終了したあと、
-        // そのままアンケートページへ進む。
-        openGoogleForm();
+        // 外部Googleフォームではなく、サイト内の星評価を表示する。
+        window.dispatchEvent(new CustomEvent("fushimi:route-feedback-open"));
     }
 
     function updateNavigationPanel() {
@@ -8751,54 +8679,12 @@
         }
 
         if (navArrival) {
-
-            navArrival.style.display =
-                "block";
-
-            if (
-                GOOGLE_FORM_URL
-            ) {
-
-                navArrival.innerHTML = `
-
-                    到着しました！<br>
-
-                    旅の感想をアンケートで教えてください。
-
-                    <br>
-
-                    <button
-                        type="button"
-                        class="planner-v11-button primary"
-                        id="plannerV11SurveyButton"
-                        style="margin-top:8px;"
-                    >
-                        アンケートへ
-                    </button>
-                `;
-
-                const surveyButton =
-                    document.getElementById(
-                        "plannerV11SurveyButton"
-                    );
-
-                if (surveyButton) {
-
-                    surveyButton.addEventListener(
-                        "click",
-                        function () {
-
-                            openGoogleForm();
-                        }
-                    );
-                }
-
-            } else {
-
-                navArrival.textContent =
-                    "到着しました！ GoogleフォームのURLを設定すると、ここからアンケートへ進めます。";
-            }
+            navArrival.style.display = "block";
+            navArrival.textContent = "到着しました！ご利用ありがとうございました。";
         }
+
+        // 到着時にも星評価を表示。評価はSupabaseへ保存される。
+        window.dispatchEvent(new CustomEvent("fushimi:route-feedback-open"));
 
         if (navStartButton) {
 
