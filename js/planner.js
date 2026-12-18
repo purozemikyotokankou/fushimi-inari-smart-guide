@@ -5,8 +5,8 @@
     // BUILD MARKER — V11.2
     // この文字列がConsoleに出れば、このplanner.jsが実行されています。
     // ============================================================
-    window.__FUSHIMI_PLANNER_BUILD__ = "V216-DOM-READY-MAP-BOOT";
-    console.log("[Fushimi Inari Smart Guide] planner.js V216-DOM-READY-MAP-BOOT loaded");
+    window.__FUSHIMI_PLANNER_BUILD__ = "V246-MOBILE-NAV-INTERACTION-FIX";
+    console.log("[Fushimi Inari Smart Guide] planner.js V246-MOBILE-NAV-INTERACTION-FIX loaded");
 
     // ============================================================
     // 伏見稲荷スマートガイド / planner.js V11 ALL-IN-ONE
@@ -2657,17 +2657,7 @@
                 >
                     現在地からナビ開始
                 </button>
-
-                <button
-                    type="button"
-                    class="planner-v11-button"
-                    id="plannerV11SensorButton"
-                    disabled
-                >
-                    GPSが弱いとき：センサー測位をON
-                </button>
-
-                <button
+<button
                     type="button"
                     class="planner-v11-button"
                     id="plannerV11FollowButton"
@@ -2712,7 +2702,6 @@
             </div>
             <div class="planner-v245-dock-actions">
                 <button type="button" class="planner-v245-dock-button" id="plannerV245DockFollowButton">◎ 現在地へ</button>
-                <button type="button" class="planner-v245-dock-button" id="plannerV245DockSensorButton">◉ 方角センサー</button>
                 <button type="button" class="planner-v245-dock-button planner-v245-dock-stop" id="plannerV245DockStopButton">終了</button>
             </div>
         </section>
@@ -2727,6 +2716,14 @@
         mapContainer.appendChild(
             navPanel
         );
+    }
+
+    // V246: keep the mobile action dock at document level. The map engine has
+    // full-screen canvas/marker layers; placing buttons inside #map can leave
+    // touch targets visually visible but unreachable on some mobile browsers.
+    const navDockNode = navPanel.querySelector("#plannerV245NavDock");
+    if (navDockNode && navDockNode.parentElement !== document.body) {
+        document.body.appendChild(navDockNode);
     }
 
     const navCard =
@@ -2769,7 +2766,6 @@
     const navManeuverText = document.getElementById("plannerV11ManeuverText");
     const navManeuverDistance = document.getElementById("plannerV11ManeuverDistance");
     const navSensorStatus = document.getElementById("plannerV11SensorStatus");
-    const navSensorButton = document.getElementById("plannerV11SensorButton");
     const navFollowButton = document.getElementById("plannerV11FollowButton");
     const navDock = document.getElementById("plannerV245NavDock");
     const navDockEtaValue = document.getElementById("plannerV245EtaValue");
@@ -2781,7 +2777,6 @@
     const navDockNextLabel = document.getElementById("plannerV245NextLabel");
     const navDockNextValue = document.getElementById("plannerV245NextValue");
     const navDockFollowButton = document.getElementById("plannerV245DockFollowButton");
-    const navDockSensorButton = document.getElementById("plannerV245DockSensorButton");
     const navDockStopButton = document.getElementById("plannerV245DockStopButton");
 
     // ============================================================
@@ -5059,14 +5054,8 @@
             submitButton.disabled = true;
             submitButton.innerHTML = `<span aria-hidden="true">◌</span><span>${escapeHTML(text("loading"))}</span>`;
             try {
-                // Request both motion and orientation permissions directly from
-                // the search tap, before network awaits consume user activation.
-                let sensorResult = { granted: false, reason: "unavailable" };
-                if (window.FushimiPDR?.requestPermission) {
-                    setSensorStatus("歩行・方角センサーの利用許可を確認しています…");
-                    try { sensorResult = await window.FushimiPDR.requestPermission(); }
-                    catch (sensorError) { console.warn("センサー許可を取得できませんでした:", sensorError); }
-                }
+                // V246: use ordinary GPS navigation. Do not request motion or
+                // orientation permissions during route creation.
                 const routeCreated = await createRoute({
                     destinationSpot: state.destinationSpot,
                     originMode: "current",
@@ -5076,12 +5065,7 @@
                     viaSpotIds: state.viaSpotIds.slice()
                 });
                 if (routeCreated) {
-                    if (sensorResult?.granted) {
-                        startPdrTracking();
-                        setSensorStatus("歩行・方角センサー ON · GPSと常時併用中");
-                    } else {
-                        setSensorStatus("センサーは利用できないためGPSで案内します");
-                    }
+                    setSensorStatus("GPSで現在地を案内します");
                     startNavigation();
                 }
             } finally {
@@ -7589,10 +7573,10 @@
 
         const language = getCurrentLanguage();
         const labels = {
-            ja: { eta: "到着まで", min: "分", distance: "残り距離", arrival: "到着予定", next: "次の目的地", follow: "◎ 現在地へ", sensor: "◉ 方角センサー", stop: "終了" },
-            en: { eta: "Time to arrival", min: "min", distance: "Remaining", arrival: "Arrival", next: "Next stop", follow: "◎ Recenter", sensor: "◉ Direction sensor", stop: "End" },
-            zh: { eta: "预计还需", min: "分钟", distance: "剩余距离", arrival: "预计到达", next: "下一目的地", follow: "◎ 回到当前位置", sensor: "◉ 方向传感器", stop: "结束" },
-            ko: { eta: "도착까지", min: "분", distance: "남은 거리", arrival: "도착 예정", next: "다음 목적지", follow: "◎ 현재 위치", sensor: "◉ 방향 센서", stop: "종료" }
+            ja: { eta: "到着まで", min: "分", distance: "残り距離", arrival: "到着予定", next: "次の目的地", follow: "◎ 現在地へ", stop: "終了" },
+            en: { eta: "Time to arrival", min: "min", distance: "Remaining", arrival: "Arrival", next: "Next stop", follow: "◎ Recenter", stop: "End" },
+            zh: { eta: "预计还需", min: "分钟", distance: "剩余距离", arrival: "预计到达", next: "下一目的地", follow: "◎ 回到当前位置", stop: "结束" },
+            ko: { eta: "도착까지", min: "분", distance: "남은 거리", arrival: "도착 예정", next: "다음 목적지", follow: "◎ 현재 위치", stop: "종료" }
         };
         const copy = labels[language] || labels.ja;
         let remainingMeters = 0;
@@ -7623,7 +7607,6 @@
         if (navDockNextLabel) navDockNextLabel.textContent = copy.next;
         if (navDockNextValue) navDockNextValue.textContent = nextName;
         if (navDockFollowButton) navDockFollowButton.textContent = copy.follow;
-        if (navDockSensorButton) navDockSensorButton.textContent = copy.sensor;
         if (navDockStopButton) navDockStopButton.textContent = copy.stop;
     }
 
@@ -7649,6 +7632,68 @@
         } else if (typeof map?.panTo === "function") {
             map.panTo([location.lat, location.lng], { animate: true, duration: 0.5 });
         }
+    }
+
+    // V246: the dock button directly recenters the map. Do not proxy a click
+    // to the legacy hidden button, which is not a reliable mobile touch target.
+    function recenterNavigationOnCurrentLocation() {
+        if (!navigationActive) return;
+
+        navigationFollowEnabled = true;
+        if (navFollowButton) navFollowButton.hidden = true;
+
+        // Give immediate feedback using the last known GPS position, then
+        // refresh it in the background when the browser can provide a fix.
+        if (currentLocation && Number.isFinite(Number(currentLocation.lat)) && Number.isFinite(Number(currentLocation.lng))) {
+            followNavigationLocation(currentLocation, true);
+        }
+
+        if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== "function") {
+            if (!currentLocation && navStatus) navStatus.textContent = "現在地を取得できません";
+            return;
+        }
+
+        if (navDockFollowButton) {
+            navDockFollowButton.disabled = true;
+            navDockFollowButton.setAttribute("aria-busy", "true");
+        }
+        const restoreButton = function () {
+            if (navDockFollowButton) {
+                navDockFollowButton.disabled = false;
+                navDockFollowButton.removeAttribute("aria-busy");
+            }
+        };
+
+        navigator.geolocation.getCurrentPosition(
+            function (position) {
+                restoreButton();
+                if (!navigationActive) return;
+                const value = {
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude,
+                    accuracy: Number(position.coords.accuracy || 0),
+                    heading: Number.isFinite(position.coords.heading) ? position.coords.heading : undefined,
+                    source: "gps"
+                };
+                navigationLastGpsAt = Date.now();
+                navigationLastGpsAccuracy = value.accuracy || Infinity;
+                setCurrentLocation(value, false);
+                updateNavigationByLocation(value);
+                if (navigationActive) followNavigationLocation(value, true);
+            },
+            function (error) {
+                restoreButton();
+                console.warn("現在地への再センタリングに失敗しました:", error);
+                if (!navigationActive) return;
+                if (currentLocation) {
+                    navigationFollowEnabled = true;
+                    followNavigationLocation(currentLocation, true);
+                } else if (navStatus) {
+                    navStatus.textContent = "現在地を取得できません。位置情報の許可を確認してください";
+                }
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 2500 }
+        );
     }
 
     function setSensorStatus(message) {
@@ -7787,11 +7832,6 @@
         if (window.FushimiPDR?.stop) window.FushimiPDR.stop();
         navigationEstimatedSteps = 0;
         navigationLastHeading = null;
-        if (navSensorButton) {
-            navSensorButton.disabled = !navigationActive;
-            navSensorButton.textContent = "GPSが弱いとき：センサー測位をON";
-            navSensorButton.classList.remove("is-enabled");
-        }
     }
 
     window.addEventListener("fushimi:map-user-moved", function () {
@@ -8314,12 +8354,11 @@
             navStartButton.style.opacity = ".65";
         }
         if (navStopButton) navStopButton.disabled = false;
-        if (navSensorButton) navSensorButton.disabled = false;
         if (navFollowButton) navFollowButton.hidden = true;
         if (navManeuver) navManeuver.dataset.direction = "straight";
         if (navManeuverText) navManeuverText.textContent = "参道に沿って進んでください";
         if (navManeuverIcon) navManeuverIcon.textContent = "↑";
-        setSensorStatus(window.FushimiPDR?.isActive?.() ? "歩行・方角センサー ON · GPSと常時併用中" : "GPSで現在地を確認しています");
+        setSensorStatus("GPSで現在地を確認しています");
 
         if (currentLocation) followNavigationLocation(currentLocation, true);
 
@@ -8392,7 +8431,6 @@
         navigationFollowEnabled = true;
 
         if (navFollowButton) navFollowButton.hidden = true;
-        if (navSensorButton) navSensorButton.disabled = false;
 
         if (navigationWatchId !== null) {
             try {
@@ -8823,31 +8861,6 @@
         );
     }
 
-    if (navSensorButton) {
-        navSensorButton.addEventListener("click", async function () {
-            if (!navigationActive) {
-                setSensorStatus("センサー測位はナビ開始後に有効化できます");
-                return;
-            }
-            if (!window.FushimiPDR?.requestPermission) {
-                setSensorStatus("このブラウザではセンサー測位を利用できません");
-                return;
-            }
-            navSensorButton.disabled = true;
-            setSensorStatus("センサーの利用許可を確認しています…");
-            const result = await window.FushimiPDR.requestPermission();
-            if (result?.granted) {
-                startPdrTracking();
-                navSensorButton.textContent = "センサー測位 ON · 補助中";
-                navSensorButton.classList.add("is-enabled");
-                setSensorStatus("センサー測位 ON。端末を歩く向きに持ってください。GPSが弱い場所で歩行・方角を使って位置を補助します");
-            } else {
-                navSensorButton.disabled = false;
-                setSensorStatus("許可されなかったためGPSで案内します");
-            }
-        });
-    }
-
     if (navFollowButton) {
         navFollowButton.addEventListener("click", function () {
             navigationFollowEnabled = true;
@@ -8867,9 +8880,26 @@
         );
     }
 
-    if (navDockFollowButton) navDockFollowButton.addEventListener("click", () => navFollowButton?.click());
-    if (navDockSensorButton) navDockSensorButton.addEventListener("click", () => navSensorButton?.click());
-    if (navDockStopButton) navDockStopButton.addEventListener("click", () => navStopButton?.click());
+    if (navDockFollowButton) {
+        navDockFollowButton.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            recenterNavigationOnCurrentLocation();
+        });
+    }
+
+    if (navDockStopButton) {
+        navDockStopButton.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (navigationActive) {
+                stopNavigation();
+            } else {
+                setNavigationModeClass(false);
+                hideNavCard();
+            }
+        });
+    }
 
     // ============================================================
     // 現在地

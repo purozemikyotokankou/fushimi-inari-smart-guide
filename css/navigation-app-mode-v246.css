@@ -1,0 +1,482 @@
+/* V245 — focused, turn-by-turn navigation layout inspired by modern map apps. */
+#plannerV245NavDock[hidden] {
+  display: none !important;
+}
+
+body.is-navigation-active .planner-v11-map-panel {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2450 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  transform: none !important;
+  pointer-events: none !important;
+}
+
+body.is-navigation-active .planner-v11-nav-card {
+  position: absolute !important;
+  top: max(10px, env(safe-area-inset-top)) !important;
+  left: 50% !important;
+  width: min(640px, calc(100vw - 28px)) !important;
+  max-height: min(34vh, 280px) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  padding: 15px 17px 14px !important;
+  border: 1px solid rgba(255,255,255,.96) !important;
+  border-radius: 25px !important;
+  background: rgba(255,255,255,.97) !important;
+  color: #202820 !important;
+  box-shadow: 0 15px 42px rgba(12,22,16,.23), inset 0 1px 0 #fff !important;
+  -webkit-backdrop-filter: blur(25px) saturate(1.25) !important;
+  backdrop-filter: blur(25px) saturate(1.25) !important;
+  transform: translateX(-50%) !important;
+  pointer-events: auto !important;
+}
+
+body.is-navigation-active .planner-v11-nav-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+
+body.is-navigation-active .planner-v11-nav-kicker {
+  color: #757c75 !important;
+  font-size: 10px !important;
+  font-weight: 850 !important;
+  letter-spacing: .12em !important;
+}
+
+body.is-navigation-active .planner-v11-nav-status {
+  max-width: 62% !important;
+  padding: 6px 10px !important;
+  border-radius: 999px !important;
+  background: rgba(34,126,78,.10) !important;
+  color: #177447 !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+  font-weight: 850 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+body.is-navigation-active .planner-v11-maneuver {
+  display: grid !important;
+  grid-template-columns: 58px minmax(0,1fr) !important;
+  align-items: center !important;
+  gap: 13px !important;
+  margin: 11px 0 9px !important;
+  padding: 13px 15px !important;
+  border: 1px solid rgba(203,87,39,.13) !important;
+  border-radius: 19px !important;
+  background: linear-gradient(130deg, #fff 0%, #fff8ef 100%) !important;
+  box-shadow: 0 5px 18px rgba(42,39,30,.07), inset 0 1px 0 #fff !important;
+}
+
+body.is-navigation-active .planner-v11-maneuver-icon {
+  display: grid !important;
+  place-items: center !important;
+  width: 58px !important;
+  height: 58px !important;
+  border-radius: 18px !important;
+  background: #bf3028 !important;
+  color: #fff !important;
+  font-size: 37px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  box-shadow: 0 5px 14px rgba(191,48,40,.22) !important;
+}
+
+body.is-navigation-active .planner-v11-maneuver-label {
+  margin-bottom: 2px !important;
+  color: #777d75 !important;
+  font-size: 9px !important;
+  font-weight: 850 !important;
+  letter-spacing: .13em !important;
+}
+
+body.is-navigation-active .planner-v11-maneuver-text {
+  color: #202820 !important;
+  font-size: clamp(19px, 2.5vw, 26px) !important;
+  line-height: 1.18 !important;
+  font-weight: 900 !important;
+  letter-spacing: -.025em !important;
+}
+
+body.is-navigation-active .planner-v11-maneuver-distance {
+  margin-top: 3px !important;
+  color: #5f6b62 !important;
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+  font-weight: 750 !important;
+}
+
+body.is-navigation-active .planner-v11-nav-title {
+  margin: 3px 0 0 !important;
+  color: #333d35 !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+}
+
+/* The lower dock replaces the less useful list of buttons during active guidance. */
+body.is-navigation-active .planner-v11-nav-meta,
+body.is-navigation-active .planner-v11-nav-utility-row,
+body.is-navigation-active .planner-v11-nav-actions {
+  display: none !important;
+}
+
+body.is-navigation-active #plannerV245NavDock:not([hidden]) {
+  position: absolute !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) auto !important;
+  align-items: stretch !important;
+  gap: 14px !important;
+  width: min(720px, calc(100vw - 28px)) !important;
+  box-sizing: border-box !important;
+  padding: 15px 16px !important;
+  border: 1px solid rgba(255,255,255,.16) !important;
+  border-radius: 23px !important;
+  background: rgba(23,34,28,.96) !important;
+  color: #fff !important;
+  box-shadow: 0 18px 48px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.10) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.18) !important;
+  backdrop-filter: blur(22px) saturate(1.18) !important;
+  transform: translateX(-50%) !important;
+  pointer-events: auto !important;
+}
+
+.planner-v245-dock-metrics {
+  display: grid !important;
+  grid-template-columns: .88fr 1fr 1.25fr !important;
+  align-items: center !important;
+  gap: 13px !important;
+  min-width: 0 !important;
+}
+
+.planner-v245-metric {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+}
+
+.planner-v245-metric + .planner-v245-metric {
+  padding-left: 13px !important;
+  border-left: 1px solid rgba(255,255,255,.17) !important;
+}
+
+.planner-v245-metric-label {
+  color: rgba(255,255,255,.69) !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+  font-weight: 750 !important;
+}
+
+.planner-v245-metric-value {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 4px !important;
+  color: #fff !important;
+  white-space: nowrap !important;
+}
+
+.planner-v245-metric-value strong {
+  color: #fff !important;
+  font-size: 29px !important;
+  line-height: 1 !important;
+  font-weight: 900 !important;
+  letter-spacing: -.04em !important;
+}
+
+.planner-v245-metric-value span {
+  color: #f6b36f !important;
+  font-size: 12px !important;
+  font-weight: 850 !important;
+}
+
+.planner-v245-metric-sub {
+  color: rgba(255,255,255,.76) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
+.planner-v245-metric-value-small {
+  display: block !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  color: #fff !important;
+  font-size: 16px !important;
+  line-height: 1.25 !important;
+  font-weight: 850 !important;
+  text-overflow: ellipsis !important;
+  overflow-wrap: anywhere !important;
+}
+
+.planner-v245-dock-actions {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 7px !important;
+}
+
+.planner-v245-dock-button {
+  min-height: 42px !important;
+  padding: 0 12px !important;
+  border: 1px solid rgba(255,255,255,.18) !important;
+  border-radius: 13px !important;
+  background: rgba(255,255,255,.10) !important;
+  color: #fff !important;
+  font: inherit !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  transition: background .16s ease, transform .16s ease !important;
+}
+
+.planner-v245-dock-button:active {
+  transform: scale(.97) !important;
+  background: rgba(255,255,255,.18) !important;
+}
+
+.planner-v245-dock-stop {
+  border-color: rgba(255,111,111,.28) !important;
+  background: rgba(181,43,43,.88) !important;
+}
+
+@media (max-width: 700px) {
+  body.is-navigation-active .planner-v11-nav-card {
+    top: max(7px, env(safe-area-inset-top)) !important;
+    width: calc(100vw - 16px) !important;
+    max-height: min(31vh, 250px) !important;
+    padding: 11px 12px 10px !important;
+    border-radius: 20px !important;
+  }
+
+  body.is-navigation-active .planner-v11-maneuver {
+    grid-template-columns: 49px minmax(0,1fr) !important;
+    gap: 10px !important;
+    margin: 8px 0 6px !important;
+    padding: 10px 11px !important;
+    border-radius: 16px !important;
+  }
+
+  body.is-navigation-active .planner-v11-maneuver-icon {
+    width: 49px !important;
+    height: 49px !important;
+    border-radius: 15px !important;
+    font-size: 31px !important;
+  }
+
+  body.is-navigation-active .planner-v11-maneuver-text {
+    font-size: clamp(17px, 5.2vw, 21px) !important;
+  }
+
+  body.is-navigation-active .planner-v11-maneuver-distance {
+    font-size: 10px !important;
+  }
+
+  body.is-navigation-active #plannerV245NavDock:not([hidden]) {
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    grid-template-columns: minmax(0,1fr) !important;
+    gap: 10px !important;
+    width: calc(100vw - 16px) !important;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom)) !important;
+    border-radius: 20px !important;
+  }
+
+  .planner-v245-dock-metrics {
+    grid-template-columns: .85fr 1fr 1.2fr !important;
+    gap: 8px !important;
+  }
+
+  .planner-v245-metric + .planner-v245-metric {
+    padding-left: 9px !important;
+  }
+
+  .planner-v245-metric-label {
+    font-size: 9px !important;
+  }
+
+  .planner-v245-metric-value strong {
+    font-size: 26px !important;
+  }
+
+  .planner-v245-metric-value-small {
+    font-size: 13px !important;
+  }
+
+  .planner-v245-dock-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr 72px !important;
+    gap: 6px !important;
+  }
+
+  .planner-v245-dock-button {
+    min-height: 40px !important;
+    padding: 0 7px !important;
+    font-size: 10px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .planner-v245-metric-sub { font-size: 9px !important; }
+  .planner-v245-metric-value-small { font-size: 12px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planner-v245-dock-button { transition: none !important; }
+}
+
+/* V246 — mobile dock: bright surface + reliable touch targets. */
+body.is-navigation-active #plannerV245NavDock:not([hidden]) {
+  position: fixed !important;
+  z-index: 2147483000 !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: max(10px, calc(env(safe-area-inset-bottom) + 6px)) !important;
+  width: min(720px, calc(100vw - 24px)) !important;
+  box-sizing: border-box !important;
+  border: 1px solid rgba(25, 39, 29, .10) !important;
+  border-radius: 22px !important;
+  background: rgba(255, 255, 255, .98) !important;
+  color: #202820 !important;
+  box-shadow: 0 12px 34px rgba(18, 30, 22, .22), inset 0 1px 0 #fff !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.2) !important;
+  backdrop-filter: blur(22px) saturate(1.2) !important;
+  transform: translateX(-50%) !important;
+  isolation: isolate !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+#plannerV245NavDock,
+#plannerV245NavDock * {
+  pointer-events: auto !important;
+}
+
+#plannerV245NavDock[hidden] {
+  display: none !important;
+}
+
+.planner-v245-metric + .planner-v245-metric {
+  border-left-color: rgba(28, 43, 32, .11) !important;
+}
+
+.planner-v245-metric-label {
+  color: #68736b !important;
+}
+
+.planner-v245-metric-value,
+.planner-v245-metric-value strong,
+.planner-v245-metric-value-small {
+  color: #202820 !important;
+}
+
+.planner-v245-metric-value span {
+  color: #a94c27 !important;
+}
+
+.planner-v245-metric-sub {
+  color: #69746c !important;
+}
+
+.planner-v245-dock-button {
+  position: relative !important;
+  z-index: 1 !important;
+  border: 1px solid rgba(33, 48, 37, .13) !important;
+  background: #f3f5f2 !important;
+  color: #263128 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95) !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+}
+
+.planner-v245-dock-button:disabled {
+  opacity: .62 !important;
+  cursor: wait !important;
+}
+
+.planner-v245-dock-stop {
+  border-color: #b83232 !important;
+  background: #b83232 !important;
+  color: #fff !important;
+  box-shadow: 0 3px 9px rgba(184, 50, 50, .18) !important;
+}
+
+.planner-v245-dock-button:focus-visible {
+  outline: 3px solid rgba(27, 111, 190, .46) !important;
+  outline-offset: 2px !important;
+}
+
+@media (max-width: 700px) {
+  body.is-navigation-active #plannerV245NavDock:not([hidden]) {
+    position: fixed !important;
+    z-index: 2147483000 !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: max(8px, calc(env(safe-area-inset-bottom) + 5px)) !important;
+    width: auto !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 11px !important;
+    padding: 12px 12px 13px !important;
+    border-radius: 20px !important;
+    transform: none !important;
+  }
+
+  .planner-v245-dock-metrics {
+    grid-template-columns: .86fr .95fr 1.2fr !important;
+    gap: 8px !important;
+  }
+
+  .planner-v245-metric + .planner-v245-metric {
+    padding-left: 9px !important;
+  }
+
+  .planner-v245-metric-label {
+    color: #68736b !important;
+    font-size: 9px !important;
+  }
+
+  .planner-v245-metric-value strong {
+    color: #202820 !important;
+    font-size: 26px !important;
+  }
+
+  .planner-v245-metric-value-small {
+    color: #202820 !important;
+    font-size: 12px !important;
+  }
+
+  .planner-v245-metric-sub {
+    color: #69746c !important;
+    font-size: 9px !important;
+  }
+
+  .planner-v245-dock-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 92px !important;
+    gap: 8px !important;
+  }
+
+  .planner-v245-dock-button {
+    min-height: 46px !important;
+    padding: 0 10px !important;
+    border-radius: 13px !important;
+    font-size: 12px !important;
+    font-weight: 850 !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .planner-v245-metric-value strong { font-size: 23px !important; }
+  .planner-v245-metric-value-small { font-size: 11px !important; }
+  .planner-v245-dock-actions { grid-template-columns: minmax(0, 1fr) 82px !important; }
+}
